@@ -106,7 +106,7 @@ namespace TacMesh.Engine
                 EpidemicExchangeHandler epidemicExchangeHandler = new EpidemicExchangeHandler(packetBuffer, packetSender, lamportClock, senderCounter, nodeInfo.NodeId);
 
                 // Routing Algorithm
-                //IRouting routing = new EpidemicRouting(neighborTable, packetBuffer, epidemicExchangeHandler);
+                //IRouting routing = new EpidemicRouting(neighborTable, epidemicExchangeHandler);
                 IRouting routing = new ProphetRouting(nodeInfo.NodeId, neighborTable, prophetExchangeHandler);
 
                 // Topology Filter & Network Topology
@@ -118,9 +118,8 @@ namespace TacMesh.Engine
                 PacketDispatcher packetDispatcher = new PacketDispatcher(routing, packetSender, packetBuffer);
                 PacketProcessor packetProcessor = new PacketProcessor(packetSerializer, linkStateSerializer, topologyFilter, heartbeater, neighborTable, packetValidator, packetDispatcher, packetSender, networkTopology, routing, nodeInfo.NodeId);
 
-                // Link State & Buffer Dispatchers
+                // Link State Dispatcher
                 LinkStateDispatcher linkStateDispatcher = new LinkStateDispatcher(nodeInfo.NodeId, nodeConfigs, packetSender, neighborTable, lamportClock, senderCounter, linkStateSerializer, networkTopology);
-                BufferDispatcher bufferDispatcher = new BufferDispatcher(neighborTable, packetSender, packetBuffer, routing);
 
                 // Input Listener
                 IInputListener inputControl = new LauncherControl(nodeInfo.NodeId, nodeConfigs, beaconEmitter);

@@ -24,30 +24,35 @@ namespace TacMesh.Core.assets.routing.epidemic
             _packetSender = packetSender;
             _lamportClock = lamportClock;
             _senderCounter = senderCounter;
-            _senderCounter = senderCounter;
             _sourceNode = sourceNode;
         }
 
-        // --- Summary Vector dispatch logic ---
+        // --- Vector dispatch logic ---
 
         /// <summary>
-        /// Dispatches the node's current summary vector to the specific neighbor
+        /// Summary Vector dispatcher to a specified neighbor
         /// </summary>
-        /// <param name="neighbor">The neighbor to send the sum vector to</param>
-        public void DispatchSumVector(string neighbor)
+        /// <param name="neighbor">The neigbor identifier</param>
+        public void DispatchVector(string neighbor)
         {
-            // serialize the current summary vector into bloom filter
-            //
-            List<Guid> currPacketIdentifiers = _packetBuffer.GetCurrentPackets().Select(packet => packet.PacketHeader.MsgID).ToList();
-            byte[] currVector = BloomFilter.ComputeFilter(currPacketIdentifiers);
+            BloomFilter filter = new BloomFilter(); // create new bloom filter
 
-            // get the sum vector packet and send to the neighbor
+            // add each packet id to the filter
             //
-            DataPacket vectorExchange = BuildSumVectorPacket(neighbor, currVector);
+            foreach (DataPacket packet in _packetBuffer.GetCurrentPackets())
+            {
+                filter.Add(packet.PacketHeader.MsgID);
+            }
+
+            byte[] sumVectorBytes = filter.ComputeFilter(); // get the filter bytes
+
+            // build the sum vector packet and send to the neighbor
+            //
+            DataPacket vectorExchange = BuildExchangePacket(neighbor, sumVectorBytes);
             _packetSender.SendPacket(vectorExchange);
         }
 
-        private DataPacket BuildSumVectorPacket(string destination, byte[] payload)
+        private DataPacket BuildExchangePacket(string destination, byte[] payload)
         {
             // build the packet header
             //
@@ -62,16 +67,31 @@ namespace TacMesh.Core.assets.routing.epidemic
             return new DataPacket(header, payload);
         }
 
-        // --- Pairwise exchange processing logic ---
+        // --- Pairwise exchange processing ---
 
-        public void ProcessSumVectorExchange(byte[] summaryVector)
+        /// <summary>
+        /// Vector exchange processor to handle incoming Summary vector exchanges
+        /// </summary>
+        /// <param name="remoteNeighbor">The remote neighbor's id</param>
+        /// <param name="vectorBytes">The received payload bytes</param>
+        public void ProcessVectorExchange(string remoteNeighbor, byte[] vectorBytes)
         {
+            // build filter from received filter bytes
+            //
+            BloomFilter receivedFilter = new BloomFilter(vectorBytes);
 
-        }
-
-        public void ProcessRequestVectorExchange(byte[] requestVector)
-        {
-
+            // check if packet is missing from remote neighbors
+            // summary vector
+            //
+            foreach (DataPacket packet in _packetBuffer.GetCurrentPackets())
+            {
+                // send the missing packet to the remote neighbor
+                //
+                if (!receivedFilter.Contains(packet.PacketHeader.MsgID))
+                {
+                    _packetSender.ExecuteSend(packet, remoteNeighbor);
+                }
+            }
         }
     }
 }

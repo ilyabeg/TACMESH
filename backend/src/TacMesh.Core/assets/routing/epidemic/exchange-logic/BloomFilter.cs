@@ -65,94 +65,82 @@ namespace TacMesh.Core.assets.routing.epidemic
         /// The amount of bits in the filter size
         /// </summary>
         private const int BitLength = FilterSize * 8;
+        
+        private readonly BitArray _bitArray; // bit array to hold the actual filter data
 
-
-        /// <summary>
-        /// Computes a bloom filter for all the current node's buffered packets by flipping
-        /// the corresponding bits of the hashed packet ids in the filter byte array
-        /// </summary>
-        /// <param name="packetIdentifiers">The packet identifiers</param>
-        /// <returns>Returns the computed bloom filter from the packet ids</returns>
-        public static byte[] ComputeFilter(List<Guid> packetIdentifiers)
+        // constructors
+        public BloomFilter() // default constructor
         {
-            // the final filter result
-            byte[] filter = new byte[FilterSize];
+            _bitArray = new BitArray(BitLength);
+        }
 
-            BitArray bitArray = new BitArray(filter); // create bit array from the filter bytes
-
-            // compute hash on each packet id and flip corresponding bit in the
-            // bit array. repeat K times
-            // O(N) - iterates over N packet ids
-            //
-            foreach (Guid packetID in packetIdentifiers)
-            {
-                // get the base and step hashes from the packet id
-                //
-                var (baseHash, stepHash) = GetBaseAndStepHashes(packetID);
-
-                // O(K) - K iterations = O(1) because K is simply 3
-                //
-                for (int i = 0; i < K; i++)
-                {
-                    // compute hash index of the packet
-                    //
-                    int hashIndex = ComputeHashIndex(baseHash, stepHash, hashCycle: i);
-
-                    // flip corresponding bit at the computed index
-                    //
-                    bitArray[hashIndex] = true; // true = 1
-                }
-            }
-            // copy computed filter bits back to byte array from index 0
-            //
-            bitArray.CopyTo(filter, index: 0);
-            return filter;
+        public BloomFilter(byte[] filterBytes) // received filter constructor
+        {
+            _bitArray = new BitArray(filterBytes);
         }
 
         /// <summary>
-        /// Determines the missing packets from the byte 
+        /// Adds the packet identifier to the boom filter
         /// </summary>
-        /// <param name="filter">The received remote bloom filter</param>
-        /// <param name="packetIdentifiers">The current packet identifiers</param>
-        /// <returns></returns>
-        public static List<Guid> DetermineMissingPackets(byte[] filter, List<Guid> packetIdentifiers)
+        /// <param name="packetID">The packet identifier</param>
+        public void Add(Guid packetID)
         {
-            // the final missing packets result
-            List<Guid> missingPackets = new List<Guid>();
-
-            BitArray bitArray = new BitArray(filter); // create bit array from the filter bytes
-
-            // iterate through all packets, compute their hash, and
-            // determine if it's missing if any corresponding hashed
-            // bits are false (0)
+            // get the base and step hashes from the packet id
             //
-            foreach (Guid packetID in packetIdentifiers)
+            var (baseHash, stepHash) = GetBaseAndStepHashes(packetID);
+
+            // O(K) - K iterations = O(1) because K is simply 3
+            //
+            for (int i = 0; i < K; i++)
             {
-                // get the base and step hashes from the packet id
+                // compute hash index of the packet
                 //
-                var (baseHash, stepHash) = GetBaseAndStepHashes(packetID);
+                int hashIndex = ComputeHashIndex(baseHash, stepHash, hashCycle: i);
 
-                // O(K) - K iterations = O(1) because K is simply 3
+                // flip corresponding bit at the computed index
                 //
-                for (int i = 0; i < K; i++)
-                {
-                    // compute hash index of the packet
-                    //
-                    int hashIndex = ComputeHashIndex(baseHash, stepHash, hashCycle: i);
-
-                    // corresponding bit at the computed index is off (0) = missing packet
-                    //
-                    if (!bitArray[hashIndex])
-                    {
-                        // add packet to missing list and continue to next packet id
-                        //
-                        missingPackets.Add(packetID);
-                        break;
-                    }                        
-                }
+                _bitArray[hashIndex] = true; // true = 1
             }
-            // return the final result
-            return missingPackets;
+        }
+
+        /// <summary>
+        /// Determines if a packet is a part of the bloom filter or not
+        /// </summary>
+        /// <param name="packetID">The packet identifier</param>
+        /// <returns>True if packet is incuded in the bloom filter</returns>
+        public bool Contains(Guid packetID)
+        {
+            // get the base and step hashes from the packet id
+            //
+            var (baseHash, stepHash) = GetBaseAndStepHashes(packetID);
+
+            // O(K) - K iterations = O(1) because K is simply 3
+            //
+            for (int i = 0; i < K; i++)
+            {
+                // compute hash index of the packet
+                //
+                int hashIndex = ComputeHashIndex(baseHash, stepHash, hashCycle: i);
+
+                // if any corresponding bit is false (0)
+                //
+                if (!_bitArray[hashIndex])
+                {
+                    return false;
+                }
+            }            
+            return true; // true if passed
+        }
+
+        /// <summary>
+        /// Computes the filter into a byte array
+        /// </summary>
+        /// <returns>The bloom filter as a byte array</returns>
+        public byte[] ComputeFilter()
+        {
+            byte[] result = new byte[FilterSize];
+            _bitArray.CopyTo(result, index: 0);
+            return result;
         }
 
         // --- Kirsch & Mitzenmacher hashing ---

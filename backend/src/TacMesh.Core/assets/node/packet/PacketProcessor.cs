@@ -201,7 +201,7 @@ namespace TacMesh.Core.assets.node.packet
         /// <returns>true if successfuly processed as a routing exchange packet</returns>
         private bool ProcessRoutingExchange(DataPacket packet)
         {
-            if (packet.PacketHeader.MsgType == PacketType.RoutingExchange)
+            if (packet.PacketHeader.MsgType == PacketType.RoutingExchange && packet.PacketHeader.DstID.Equals(_sourceId))
             {
                 // hand the routing algorithm the received exchange payload
                 //

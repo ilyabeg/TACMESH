@@ -1,5 +1,4 @@
-﻿using TacMesh.Core.assets.node.packet.buffer;
-using TacMesh.Core.interfaces.routing;
+﻿using TacMesh.Core.interfaces.routing;
 using TacMesh.Core.packet;
 using TacMesh.Core.tables.node;
 
@@ -13,19 +12,17 @@ namespace TacMesh.Core.assets.routing.epidemic
     {
         // dependencies
         private readonly NeighborTable _neighborTable;        
-        private readonly PacketBuffer _packetBuffer;
         private readonly EpidemicExchangeHandler _exchangeHandler;
 
 
         // constructor
-        public EpidemicRouting(NeighborTable neighborTable, PacketBuffer packetBuffer, EpidemicExchangeHandler exchangeHandler)
+        public EpidemicRouting(NeighborTable neighborTable, EpidemicExchangeHandler exchangeHandler)
         {
             _neighborTable = neighborTable;
-            _packetBuffer = packetBuffer;
             _exchangeHandler = exchangeHandler;
 
             // attach event handler for discovering new neighbors
-            _neighborTable.OnNeighborDiscovered += (s, e) => _exchangeHandler.DispatchSumVector(e);
+            _neighborTable.OnNeighborDiscovered += (s, e) => _exchangeHandler.DispatchVector(e);
         }
         
         // --- IRouting interface methods ---
@@ -47,11 +44,9 @@ namespace TacMesh.Core.assets.routing.epidemic
         /// Processor for Epidemic routing exchange packet payloads. processes incoming
         /// remote buffered packet identifiers packet exchanges
         /// </summary>
-        /// <param name="senderId">The identifier of the paacket sender.</param>
+        /// <param name="senderId">The identifier of the packet sender.</param>
         /// <param name="exchangePayload">The routing exchange payload bytes.</param>
-        public void ProcessRoutingExchange(string senderId, byte[] exchangePayload)
-        {
-            
-        }        
+        public void ProcessRoutingExchange(string senderId, byte[] exchangePayload) 
+            => _exchangeHandler.ProcessVectorExchange(senderId, exchangePayload); 
     }
 }
