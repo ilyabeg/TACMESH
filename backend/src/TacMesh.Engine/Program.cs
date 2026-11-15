@@ -16,6 +16,7 @@ using TacMesh.Core.communication.simulation_communication;
 using TacMesh.Core.database_related;
 using TacMesh.Core.events.dispatchers;
 using TacMesh.Core.hardware_mode;
+using TacMesh.Core.hardware_mode.communication;
 using TacMesh.Core.interfaces;
 using TacMesh.Core.interfaces.beacon_and_destination;
 using TacMesh.Core.interfaces.clock_interfaces;
@@ -122,8 +123,8 @@ namespace TacMesh.Engine
                 LinkStateDispatcher linkStateDispatcher = new LinkStateDispatcher(nodeInfo.NodeId, nodeConfigs, packetSender, neighborTable, lamportClock, senderCounter, linkStateSerializer, networkTopology);
 
                 // Input Listener
-                IInputListener inputControl = new LauncherControl(nodeInfo.NodeId, nodeConfigs, beaconEmitter);
-                //IInputListener inputControl = new UserControl(packetSender, nodeConfigs, beaconEmitter, lamportClock);                
+                //IInputListener inputControl = new LauncherControl(nodeInfo.NodeId, nodeConfigs, beaconEmitter);
+                IInputListener inputControl = new UserControl(packetDispatcher, nodeConfigs, beaconEmitter, lamportClock);                
 
 
                 // --- inject all dependencies --- 

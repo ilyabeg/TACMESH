@@ -24,6 +24,7 @@ namespace TacMesh.Core.packet
         public const int DEFAULT_MIN_VALUE = 0;
         public const byte PROTOCOL_VERSION = 1;
         public const long DEFAULT_TTL = 5000; // representing ms (default 5 sec)
+        public const byte DEFAULT_HOP = 1;
         public const byte MIN_PRIORITY = 1; 
         public const byte MAX_PRIORITY = 10;
         public const byte MAX_HOP = 255;
@@ -112,7 +113,7 @@ namespace TacMesh.Core.packet
             get;
             private set
             {
-                if (value < PacketType.Heartbeat || value > PacketType.UserMessage)
+                if (!Enum.IsDefined(typeof(PacketType), value))
                     throw new ArgumentException("Error initiating Packet Type: Unkown Packet Type");
                 field = value;
             }
@@ -183,7 +184,7 @@ namespace TacMesh.Core.packet
             long ttl = DEFAULT_TTL,
             long senderCounter = DEFAULT_MIN_VALUE,
             byte p_version = PROTOCOL_VERSION,
-            byte hopCount = DEFAULT_MIN_VALUE)
+            byte hopCount = DEFAULT_HOP)
         {
             ProtocolVersion = p_version;
             MsgType = msgType;

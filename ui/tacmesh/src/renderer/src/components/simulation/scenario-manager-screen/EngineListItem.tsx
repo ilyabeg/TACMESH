@@ -76,8 +76,8 @@ export default function EngineListItem({ engine, expandedFlag }: ItemProps) {
     // TEMPORARY BUTTON TO TEST MESSAGE ROUTING 
     //
     const onTemp = () => {
-        const json: string = JSON.stringify("test-message-routing");
-        pushToLauncher(json);
+        const rawJson = '{"Source":"Node-01","Destination":"Node-05","Message":"This message was sent to Node-05"}';
+        pushToLauncher(rawJson);
     }
 
 

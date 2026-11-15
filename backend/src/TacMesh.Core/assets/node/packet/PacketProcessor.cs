@@ -188,7 +188,9 @@ namespace TacMesh.Core.assets.node.packet
                 // TEST print out packet
                 //
                 string message = Encoding.UTF8.GetString(packet.Payload);
-                Console.WriteLine($"[PACKET PROCESSOR] Received User Message: \n{message}");
+                Console.WriteLine($"[PACKET PROCESSOR] Received User Message from {packet.PacketHeader.SrcID}: \"{message}\"\n");
+                Console.WriteLine($"[PACKET PROCESSOR] The full packet:\n");
+                Console.WriteLine($"{packet}\n");
 
                 return true;
             }

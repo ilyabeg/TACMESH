@@ -47,7 +47,7 @@ namespace TacMesh.Core.hardware_mode.communication
                         // parse input pushed from the user frontend
                         string input = Console.ReadLine();
 
-                        if (input.Equals("."))
+                        if (input.Equals("EMIT_INITIATION_BEACON"))
                         {
                             // emit a beacon to all radio models on the net
                             _beaconEmitter.EmitBeacon(_nodeConfigs.Location);

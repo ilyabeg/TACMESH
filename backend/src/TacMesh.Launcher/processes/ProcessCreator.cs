@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using TacMesh.Core.assets.graph;
 using TacMesh.Core.assets.node;
 
 namespace TacMesh.Launcher.processes
@@ -52,7 +53,29 @@ namespace TacMesh.Launcher.processes
             string nodeInfoJson = JsonSerializer.Serialize(nodeInfo);
 
             // if node dies and restarted, the default configs are initiated with it again
-            NodeConfigs def_configs = NodeConfigs.GetDefaultEngineConfigs(permittedNodes);
+            //NodeConfigs def_configs = NodeConfigs.GetDefaultEngineConfigs(permittedNodes);
+
+
+            // TEMP TEST
+
+            var locations = new Dictionary<string, Location>
+            {
+                ["Node-01"] = new Location(-10, -20),
+                ["Node-02"] = new Location(-5, -10),
+                ["Node-03"] = new Location(0, -15),
+                ["Node-04"] = new Location(5, 0),
+                ["Node-05"] = new Location(15, 6)
+            };
+
+            NodeConfigs def_configs = new NodeConfigs(
+                speed: NodeConfigs.MIN_SPEED,
+                location: locations[nodeId],
+                linkRange: 24,
+                permitted: permittedNodes,
+                waypoints: new Queue<Location>()
+            );
+
+
             string configsJson = JsonSerializer.Serialize(def_configs);
 
             // pass in arguments

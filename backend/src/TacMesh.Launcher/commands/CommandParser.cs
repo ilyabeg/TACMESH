@@ -1,4 +1,5 @@
 using System.Text.Json;
+using TacMesh.Core.hardware_mode.communication;
 using TacMesh.Core.utils.ipc.types;
 using TacMesh.Launcher.info;
 using TacMesh.Launcher.startup;
@@ -108,7 +109,12 @@ namespace TacMesh.Launcher.commands
                 }
             }
             catch (Exception e) {
-                Console.WriteLine($"[COMMAND PARSER] Error parsing StdInput: \"{e.Message}\".");
+
+                // TEMP TEST
+                UserMessage? userMessage = JsonSerializer.Deserialize<UserMessage>(input) ?? throw new Exception();
+                _engineManager.WriteToInputStream(userMessage.Source, input);
+
+                //Console.WriteLine($"[COMMAND PARSER] Error parsing StdInput: \"{e.Message}\".");
             }            
         }
     }
