@@ -1,4 +1,8 @@
 ﻿using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using TacMesh.Core.assets.node.packet;
+using TacMesh.Core.assets.node.packet.buffer;
+using TacMesh.Core.assets.routing.epidemic;
 using TacMesh.Core.interfaces.routing;
 using TacMesh.Core.packet;
 using TacMesh.Core.tables.node;
@@ -18,6 +22,8 @@ namespace TacMesh.Core.assets.routing.prophet
 
         // --- Dependencies ---
         private readonly string _sourceNode;
+        private readonly PacketBuffer _packetBuffer;
+        private readonly PacketSender _packetSender;
         private readonly NeighborTable _neighborTable;
         private readonly ProphetExchangeHandler _exchangeHandler;
 
@@ -95,18 +101,27 @@ namespace TacMesh.Core.assets.routing.prophet
         /// </summary>
         private const double TransitivityFactor = .25;
 
+        // the default constant in case a probability does not exist
+        private const double DefaultValue = 0.0;
+
 
         // constructor
-        public ProphetRouting(string sourceNode, NeighborTable neighborTable, ProphetExchangeHandler exchangeHandler)
+        public ProphetRouting(string sourceNode, PacketBuffer packetBuffer, PacketSender packetSender, NeighborTable neighborTable, ProphetExchangeHandler exchangeHandler)
         {
             _deliveryProbability = new ConcurrentDictionary<string, double>();
             _remotePrVectors = new ConcurrentDictionary<string, ConcurrentDictionary<string, double>>();
             _sourceNode = sourceNode;
+            _packetBuffer = packetBuffer;
+            _packetSender = packetSender;
             _neighborTable = neighborTable;
             _exchangeHandler = exchangeHandler;
 
             // attach event handler for discovering new neighbors
-            _neighborTable.OnNeighborDiscovered += (s, e) => _exchangeHandler.DispatchVectorExchange(e, _deliveryProbability);
+            _neighborTable.OnNeighborDiscovered += (s, e) =>
+            {
+                UpdateProbability(e);
+                _exchangeHandler.DispatchVectorExchange(e, _deliveryProbability);
+            };
 
             // run bg thread for aging the probabilities and
             // dispatching the local vector state
@@ -129,13 +144,16 @@ namespace TacMesh.Core.assets.routing.prophet
             // pull node C id and A -> C delivery probability
             //
             string nodeC = packet.PacketHeader.DstID;
-            double p_AC = _deliveryProbability.TryGetValue(nodeC, out double val) ? val : 0;
+            double p_AC = _deliveryProbability.TryGetValue(nodeC, out double val) ? val : DefaultValue;
+
+            // debug probability check
+            Console.WriteLine($"[PROPHET] Destination: {nodeC}. Local P({_sourceNode}->{nodeC}) = {p_AC:F4}\n");
 
             // iterate through all current node A's neighbors
             //
             foreach (string nodeB in _neighborTable.GetCurrentNeighbors())
             {
-                // if node B is node C, add to next hop immedietly and continue
+                // if node B is the detination, add to next hop immedietly and continue
                 //
                 if (nodeB.Equals(nodeC))
                 {
@@ -143,7 +161,7 @@ namespace TacMesh.Core.assets.routing.prophet
                     continue;
                 }
 
-                double p_BC = 0; // B -> C probability, init as 0 in case no value exists
+                double p_BC = DefaultValue; // B -> C probability, init as DefaultValue in case no value exists
 
                 // get the remote node B's delivery probability to node C
                 //
@@ -151,6 +169,9 @@ namespace TacMesh.Core.assets.routing.prophet
                 {
                     vectorB.TryGetValue(nodeC, out p_BC);
                 }
+
+                // debug check
+                Console.WriteLine($"[PROPHET] Checking neighbor {nodeB}: Remote P({nodeB}->{nodeC}) = {p_BC:F4}. NextHop? {p_BC > p_AC}\n");
 
                 // Grater Than Rule: clacify node B as a next hop only if the
                 // delivery probability of node B to C is grater than the delivery
@@ -164,27 +185,94 @@ namespace TacMesh.Core.assets.routing.prophet
 
         /// <summary>
         /// Processor for PRoPHET routing exchange packet payloads. processes incoming
-        /// remote probability vector packet exchanges
+        /// remote bloom filter and probability vector packet exchanges
         /// </summary>
         /// <param name="senderId">The identifier of the paacket sender.</param>
         /// <param name="exchangePayload">The routing exchange payload bytes.</param>
         public void ProcessRoutingExchange(string senderId, byte[] exchangePayload)
         {
-            // deserialize the received vector bytes
-            ConcurrentDictionary<string, double> vector = _exchangeHandler.TranslateVector(exchangePayload);
-                        
-            UpdateProbability(senderId); // update direct node delivery probbability of the sender
+            // deserialize the received filter and vector bytes
+            //
+            var (remoteFilter, remoteVector) = _exchangeHandler.ProcessReceivedVector(exchangePayload);
+
+            // update direct node delivery probbability of the sender
+            //
+            UpdateProbability(senderId);
 
             // get the delivery probability from this node A to
             // the remote node B after the update
             //
             double p_AB = _deliveryProbability[senderId];
+            TransitivityUpdate(senderId, remoteVector, p_AB); // update the transitivity using the remote node's vector
 
-            TransitivityUpdate(senderId, vector, p_AB); // update the transitivity using the remote node's vector
-
-            // finally, save the remote node's probability vector locally
+            // save the remote node's probability vector locally
             //
-            _remotePrVectors.AddOrUpdate(senderId, vector, (key, oldVector) => vector);
+            _remotePrVectors.AddOrUpdate(senderId, remoteVector, (key, oldVector) => remoteVector);
+
+            // send the neighbor his packets
+            //
+            DispatchBuffer(senderId, remoteFilter);
+
+            // debug check
+            Console.WriteLine($"[PROPHET] {_sourceNode} updated from {senderId}. Known targets: {string.Join(", ", _deliveryProbability.Select(kv => $"{kv.Key}:{kv.Value:F3}"))}\n");
+        }
+
+
+        // --- Buffer dispatching ---
+
+        /// <summary>
+        /// Dispatcher to send packets to the neighbor which are missing from his
+        /// filter and that have a greater probability of delivery with him
+        /// </summary>
+        /// <param name="neighbor">The neighbor identifier</param>
+        /// <param name="remoteFilter">The neighbor's bloom filter</param>
+        private void DispatchBuffer(string neighbor, BloomFilter remoteFilter)
+        {
+            foreach (DataPacket packet in _packetBuffer.GetCurrentPackets())
+            {
+                // packet isn't missing
+                //
+                if (remoteFilter.Contains(packet.PacketHeader.MsgID))
+                    continue;
+
+                string nodeC = packet.PacketHeader.DstID;
+
+                // this node's probability of delivery (A -> C)
+                double Pr_AC = _deliveryProbability.TryGetValue(nodeC, out double oldValA) ? oldValA : DefaultValue;
+                
+                // remote node's probability of delivery (B -> C)
+                double Pr_BC = (_remotePrVectors.TryGetValue(neighbor, out var bVector) && 
+                    bVector.TryGetValue(nodeC, out double oldValB)) ? oldValB : DefaultValue;
+
+                if (neighbor.Equals(nodeC) || Pr_BC > Pr_AC)
+                {
+                    _packetSender.ExecuteSend(packet, neighbor);
+                }
+            }
+        }
+
+        /// <summary>
+        /// sends packets from the buffer to a known neighbor
+        /// based on the stored remote probability vector
+        /// </summary>
+        /// <param name="neighbor">The neighbor identifier</param>
+        private void DispatchBufferToNeighbor(string neighbor)
+        {
+            if (!_remotePrVectors.TryGetValue(neighbor, out var bVector))
+                return;
+
+            foreach (DataPacket packet in _packetBuffer.GetCurrentPackets())
+            {
+                string nodeC = packet.PacketHeader.DstID;
+
+                double Pr_AC = _deliveryProbability.TryGetValue(nodeC, out double oldValA) ? oldValA : DefaultValue;
+                double Pr_BC = bVector.TryGetValue(nodeC, out double oldValB) ? oldValB : DefaultValue;
+
+                if (neighbor.Equals(nodeC) || Pr_BC > Pr_AC)
+                {
+                    _packetSender.ExecuteSend(packet, neighbor);
+                }
+            }
         }
         
 
@@ -218,15 +306,13 @@ namespace TacMesh.Core.assets.routing.prophet
         /// <param name="k">Integer representing the amount of cycles the nighbor was unheared from</param>
         private void DecayProbability(string nodeId, int k)
         {
-            double defaultValue = 0; // if no old probability exists
-
             // add the default value to the node id, or update using the
             // PRoPHET probability aging equation
             //
             // neighbor aging probability update per the protocol:
             // P_(A,B) = P_(A,B)_old * gamma^K  (Eq. 2)
             //
-            _deliveryProbability.AddOrUpdate(nodeId, defaultValue,
+            _deliveryProbability.AddOrUpdate(nodeId, DefaultValue,
                 (key, oldProbability) => oldProbability * Math.Pow(AgingFactor, k));
         }
 
@@ -288,9 +374,13 @@ namespace TacMesh.Core.assets.routing.prophet
                             DecayProbability(node, k: AgingUnit);
 
                         // iterate through each neighbor and dispatch the local vector
+                        // and drain pending buffer packets to candidate next hops
                         //
                         foreach (string neighbor in _neighborTable.GetCurrentNeighbors())
+                        {
                             _exchangeHandler.DispatchVectorExchange(neighbor, _deliveryProbability);
+                            DispatchBufferToNeighbor(neighbor); // dispatch the buffer between every delay
+                        }
 
                         // delay between each cleanup and dispatch
                         await Task.Delay(ProphetDelay);

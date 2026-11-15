@@ -2,6 +2,7 @@
 using System.Text.Json;
 using TacMesh.Core.assets.clocks;
 using TacMesh.Core.assets.node;
+using TacMesh.Core.assets.node.packet;
 using TacMesh.Core.events.dispatchers;
 using TacMesh.Core.interfaces.beacon_and_destination;
 using TacMesh.Core.interfaces.communication;
@@ -20,15 +21,17 @@ namespace TacMesh.Core.hardware_mode.communication
         private readonly NodeConfigs _nodeConfigs;
         private readonly IBeaconEmitter _beaconEmitter;
         private readonly LamportClock _lamportClock;
+        private readonly SenderCounter _senderCounter;
 
 
         // Constructor 
-        public UserControl(PacketDispatcher packetDispatcher, NodeConfigs nodeConfigs, IBeaconEmitter beaconEmitter, LamportClock lamportClock) 
+        public UserControl(PacketDispatcher packetDispatcher, NodeConfigs nodeConfigs, IBeaconEmitter beaconEmitter, LamportClock lamportClock, SenderCounter senderCounter) 
         {
             _packetDispatcher = packetDispatcher;
             _nodeConfigs = nodeConfigs;
             _beaconEmitter = beaconEmitter;
             _lamportClock = lamportClock;
+            _senderCounter = senderCounter;
         }
 
 
@@ -94,7 +97,7 @@ namespace TacMesh.Core.hardware_mode.communication
         private DataPacket CreateSourcePacket(UserMessage userMessage)
         {
             return new DataPacket(
-                new PacketHeader(PacketType.UserMessage, userMessage.Source, userMessage.Destination, Guid.NewGuid(), logicalClock: _lamportClock.GetCurrent()),
+                new PacketHeader(PacketType.UserMessage, userMessage.Source, userMessage.Destination, Guid.NewGuid(), logicalClock: _lamportClock.GetCurrent(), senderCounter: _senderCounter.GetCurrent()),
                 Encoding.UTF8.GetBytes(userMessage.Message)
             );
         }

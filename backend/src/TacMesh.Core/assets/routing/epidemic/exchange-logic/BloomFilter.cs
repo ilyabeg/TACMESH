@@ -59,7 +59,7 @@ namespace TacMesh.Core.assets.routing.epidemic
         /// <summary>
         /// 256 byte array = 2048 bits
         /// </summary>
-        private const int FilterSize = 256;
+        public const int FilterSize = 256;
 
         /// <summary>
         /// The amount of bits in the filter size

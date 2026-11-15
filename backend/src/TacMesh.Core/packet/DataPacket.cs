@@ -57,7 +57,7 @@ namespace TacMesh.Core.packet
 
                 foreach (var chunk in payloadChunks)
                 {                    
-                    str.AppendLine($"│ {chunk.ToString()!.PadRight(maxLineLen)} │");
+                    str.AppendLine($"│ {Encoding.UTF8.GetString((byte[])chunk).PadRight(maxLineLen)} │");
                 }
             }
 

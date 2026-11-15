@@ -23,7 +23,7 @@ namespace TacMesh.Core.packet
         #region TEMPORARY MAGIC NUMBERS
         public const int DEFAULT_MIN_VALUE = 0;
         public const byte PROTOCOL_VERSION = 1;
-        public const long DEFAULT_TTL = 5000; // representing ms (default 5 sec)
+        public const long DEFAULT_TTL = 60000; // representing ms (default 60 sec)
         public const byte DEFAULT_HOP = 1;
         public const byte MIN_PRIORITY = 1; 
         public const byte MAX_PRIORITY = 10;

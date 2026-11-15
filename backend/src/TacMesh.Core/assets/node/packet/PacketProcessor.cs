@@ -58,8 +58,15 @@ namespace TacMesh.Core.assets.node.packet
 
             // validate packet before processing
             //
-            if (packet != null && _packetValidator.Validate(packet))
+            if (packet != null)
             {
+                // debug check
+                if (!_packetValidator.Validate(packet))
+                {
+                    //Console.WriteLine($"[Packet Processor] Dropping Packet {packet.PacketHeader.MsgType} (ID: {packet.PacketHeader.MsgID}) from source \"{packet.PacketHeader.SrcID}\" due to: failed validation");
+                    return;
+                }
+
                 // drop packet if it is from an un-permitted neighbor before processing
                 //
                 if (!_topologyFilter.Filter(packet.PacketHeader.SrcID))
@@ -190,7 +197,7 @@ namespace TacMesh.Core.assets.node.packet
                 string message = Encoding.UTF8.GetString(packet.Payload);
                 Console.WriteLine($"[PACKET PROCESSOR] Received User Message from {packet.PacketHeader.SrcID}: \"{message}\"\n");
                 Console.WriteLine($"[PACKET PROCESSOR] The full packet:\n");
-                Console.WriteLine($"{packet}\n");
+                Console.WriteLine($"{packet}");
 
                 return true;
             }

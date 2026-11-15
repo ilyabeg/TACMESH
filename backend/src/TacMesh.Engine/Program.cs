@@ -103,12 +103,12 @@ namespace TacMesh.Engine
                 PacketSender packetSender = new PacketSender(packetSerializer, neighborTable, simTransport);
 
                 // Routing Exchange Handlers
-                ProphetExchangeHandler prophetExchangeHandler = new ProphetExchangeHandler(prophetSerializer, packetSender, lamportClock, senderCounter, nodeInfo.NodeId);
+                ProphetExchangeHandler prophetExchangeHandler = new ProphetExchangeHandler(prophetSerializer, packetBuffer, packetSender, lamportClock, senderCounter, nodeInfo.NodeId);
                 EpidemicExchangeHandler epidemicExchangeHandler = new EpidemicExchangeHandler(packetBuffer, packetSender, lamportClock, senderCounter, nodeInfo.NodeId);
 
                 // Routing Algorithm
                 //IRouting routing = new EpidemicRouting(neighborTable, epidemicExchangeHandler);
-                IRouting routing = new ProphetRouting(nodeInfo.NodeId, neighborTable, prophetExchangeHandler);
+                IRouting routing = new ProphetRouting(nodeInfo.NodeId, packetBuffer, packetSender, neighborTable, prophetExchangeHandler);
 
                 // Topology Filter & Network Topology
                 TopologyFilter topologyFilter = new TopologyFilter(nodeConfigs);
@@ -124,7 +124,7 @@ namespace TacMesh.Engine
 
                 // Input Listener
                 //IInputListener inputControl = new LauncherControl(nodeInfo.NodeId, nodeConfigs, beaconEmitter);
-                IInputListener inputControl = new UserControl(packetDispatcher, nodeConfigs, beaconEmitter, lamportClock);                
+                IInputListener inputControl = new UserControl(packetDispatcher, nodeConfigs, beaconEmitter, lamportClock, senderCounter);                
 
 
                 // --- inject all dependencies --- 
