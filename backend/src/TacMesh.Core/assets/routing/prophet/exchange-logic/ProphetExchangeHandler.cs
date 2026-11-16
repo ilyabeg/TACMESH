@@ -52,9 +52,17 @@ namespace TacMesh.Core.assets.routing.prophet
             }
 
             byte[] filterBytes = filter.ComputeFilter(); // get bytes of the filter
-            byte[] currentVector = _serializer.Serialize(prVector); // serialize the current local probability vector state
 
-            byte[] payload = [.. filterBytes, .. currentVector]; // append vector bytes to filter
+            // serialize the current probability vector, excluding practically 0 probability entries
+            //
+            ConcurrentDictionary<string, double> vector = new ConcurrentDictionary<string, double>(
+                prVector.Where(kvp => kvp.Value >= ProphetRouting.ProbabilityThreshold));
+
+            byte[] currentVector = _serializer.Serialize(vector);
+
+            // append vector bytes to filter
+            //
+            byte[] payload = [.. filterBytes, .. currentVector];
 
             // build the actual packet
             DataPacket routingExchange = BuildExchangeVector(neighbor, payload);

@@ -34,7 +34,7 @@ namespace TacMesh.Core.assets.routing.prophet
         /// the delay before adding the aging factor to probabilities
         /// and dispatching the probability vector state to neighbors
         /// </summary>
-        private const int ProphetDelay = 10000; // 10 sec
+        private const int ProphetDelay = 5000;
 
         /// <summary>
         /// the probability aging cycle unit. every 'ProphetDelay' seconds = 1 cycle.
@@ -104,6 +104,9 @@ namespace TacMesh.Core.assets.routing.prophet
         // the default constant in case a probability does not exist
         private const double DefaultValue = 0.0;
 
+        // the minimum allowed probability threshold before being removed from the vector
+        public const double ProbabilityThreshold = 0.005;
+
 
         // constructor
         public ProphetRouting(string sourceNode, PacketBuffer packetBuffer, PacketSender packetSender, NeighborTable neighborTable, ProphetExchangeHandler exchangeHandler)
@@ -147,7 +150,7 @@ namespace TacMesh.Core.assets.routing.prophet
             double p_AC = _deliveryProbability.TryGetValue(nodeC, out double val) ? val : DefaultValue;
 
             // debug probability check
-            Console.WriteLine($"[PROPHET] Destination: {nodeC}. Local P({_sourceNode}->{nodeC}) = {p_AC:F4}\n");
+            //Console.WriteLine($"[PROPHET] Destination: {nodeC}. Local P({_sourceNode}->{nodeC}) = {p_AC:F4}\n");
 
             // iterate through all current node A's neighbors
             //
@@ -171,7 +174,7 @@ namespace TacMesh.Core.assets.routing.prophet
                 }
 
                 // debug check
-                Console.WriteLine($"[PROPHET] Checking neighbor {nodeB}: Remote P({nodeB}->{nodeC}) = {p_BC:F4}. NextHop? {p_BC > p_AC}\n");
+                //Console.WriteLine($"[PROPHET] Checking neighbor {nodeB}: Remote P({nodeB}->{nodeC}) = {p_BC:F4}. NextHop? {p_BC > p_AC}\n");
 
                 // Grater Than Rule: clacify node B as a next hop only if the
                 // delivery probability of node B to C is grater than the delivery
@@ -212,7 +215,7 @@ namespace TacMesh.Core.assets.routing.prophet
             DispatchBuffer(senderId, remoteFilter); // send the neighbor his packets
 
             // debug check
-            Console.WriteLine($"[PROPHET] {_sourceNode} updated from {senderId}. Known targets: {string.Join(", ", _deliveryProbability.Select(kv => $"{kv.Key}:{kv.Value:F3}"))}\n");
+            //Console.WriteLine($"[PROPHET] {_sourceNode} updated from {senderId}. Known targets: {string.Join(", ", _deliveryProbability.Select(kv => $"{kv.Key}:{kv.Value:F3}"))}\n");
         }
 
 
@@ -244,7 +247,6 @@ namespace TacMesh.Core.assets.routing.prophet
 
                 if (neighbor.Equals(nodeC) || Pr_BC > Pr_AC)
                 {
-                    packet.PacketHeader.IncrementHopCount();
                     _packetSender.ExecuteSend(packet, neighbor);
                 }
             }
@@ -348,13 +350,11 @@ namespace TacMesh.Core.assets.routing.prophet
                         foreach (string node in _deliveryProbability.Keys)
                             DecayProbability(node, k: AgingUnit);
 
-                        // iterate through each neighbor and dispatch the local vector
-                        // and drain pending buffer packets to candidate next hops
+                        // iterate through each neighbor and dispatch the local vector                        
                         //
                         foreach (string neighbor in _neighborTable.GetCurrentNeighbors())
                         {
                             _exchangeHandler.DispatchVectorExchange(neighbor, _deliveryProbability);
-                            DispatchBuffer(neighbor); // dispatch the buffer between every delay
                         }
 
                         // delay between each cleanup and dispatch
