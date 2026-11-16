@@ -178,7 +178,7 @@ namespace TacMesh.Core.tables.node
                     TEMP_COUNT++;
 
                     CheckExpiration();
-                    //PrintTable(); // table test
+                    PrintTable(); // table test
                     await Task.Delay(SysConfigs.HeartbeatDelayMs); // match heartbeat delay
                 }
             });
@@ -243,8 +243,8 @@ namespace TacMesh.Core.tables.node
             string padded_address = $"{address,ConsoleDesign._10_padRight}";
             string padded_location = $"{location,ConsoleDesign._10_padRight}";
             string padded_heartbeat = $"{heartbeat,ConsoleDesign._10_padRight}";
-
-            return $"│ {padded_id} │ {padded_address} │ {padded_location} │ {padded_heartbeat} │";
+            
+            return $"│ {padded_id} │ {padded_location} │ {padded_address} │ {padded_heartbeat} │";
         }
     }
 }

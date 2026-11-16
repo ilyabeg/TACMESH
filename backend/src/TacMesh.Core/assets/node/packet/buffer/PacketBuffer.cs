@@ -339,11 +339,8 @@ namespace TacMesh.Core.assets.node.packet.buffer
                         // check for expired packets every couple of seconds
                         CheckExpiration();
 
-
-                        // TEMP TEST
-                        //
+                        // debug test
                         Console.WriteLine($"[PACKET BUFFER] Total current pending packets: {_TOTAL_PACKETS}.\n");
-
 
                         await Task.Delay(_PACKET_EXPIRATION_DELAY);
                     }

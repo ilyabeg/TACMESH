@@ -107,8 +107,8 @@ namespace TacMesh.Engine
                 EpidemicExchangeHandler epidemicExchangeHandler = new EpidemicExchangeHandler(packetBuffer, packetSender, lamportClock, senderCounter, nodeInfo.NodeId);
 
                 // Routing Algorithm
-                //IRouting routing = new EpidemicRouting(neighborTable, epidemicExchangeHandler);
-                IRouting routing = new ProphetRouting(nodeInfo.NodeId, packetBuffer, packetSender, neighborTable, prophetExchangeHandler);
+                IRouting routing = new EpidemicRouting(neighborTable, epidemicExchangeHandler);
+                //IRouting routing = new ProphetRouting(nodeInfo.NodeId, packetBuffer, packetSender, neighborTable, prophetExchangeHandler);
 
                 // Topology Filter & Network Topology
                 TopologyFilter topologyFilter = new TopologyFilter(nodeConfigs);

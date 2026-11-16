@@ -208,10 +208,8 @@ namespace TacMesh.Core.assets.routing.prophet
             // save the remote node's probability vector locally
             //
             _remotePrVectors.AddOrUpdate(senderId, remoteVector, (key, oldVector) => remoteVector);
-
-            // send the neighbor his packets
-            //
-            DispatchBuffer(senderId, remoteFilter);
+                        
+            DispatchBuffer(senderId, remoteFilter); // send the neighbor his packets
 
             // debug check
             Console.WriteLine($"[PROPHET] {_sourceNode} updated from {senderId}. Known targets: {string.Join(", ", _deliveryProbability.Select(kv => $"{kv.Key}:{kv.Value:F3}"))}\n");
@@ -226,13 +224,13 @@ namespace TacMesh.Core.assets.routing.prophet
         /// </summary>
         /// <param name="neighbor">The neighbor identifier</param>
         /// <param name="remoteFilter">The neighbor's bloom filter</param>
-        private void DispatchBuffer(string neighbor, BloomFilter remoteFilter)
+        private void DispatchBuffer(string neighbor, BloomFilter? remoteFilter = null)
         {
             foreach (DataPacket packet in _packetBuffer.GetCurrentPackets())
             {
                 // packet isn't missing
                 //
-                if (remoteFilter.Contains(packet.PacketHeader.MsgID))
+                if (remoteFilter != null && remoteFilter.Contains(packet.PacketHeader.MsgID))
                     continue;
 
                 string nodeC = packet.PacketHeader.DstID;
@@ -246,30 +244,7 @@ namespace TacMesh.Core.assets.routing.prophet
 
                 if (neighbor.Equals(nodeC) || Pr_BC > Pr_AC)
                 {
-                    _packetSender.ExecuteSend(packet, neighbor);
-                }
-            }
-        }
-
-        /// <summary>
-        /// sends packets from the buffer to a known neighbor
-        /// based on the stored remote probability vector
-        /// </summary>
-        /// <param name="neighbor">The neighbor identifier</param>
-        private void DispatchBufferToNeighbor(string neighbor)
-        {
-            if (!_remotePrVectors.TryGetValue(neighbor, out var bVector))
-                return;
-
-            foreach (DataPacket packet in _packetBuffer.GetCurrentPackets())
-            {
-                string nodeC = packet.PacketHeader.DstID;
-
-                double Pr_AC = _deliveryProbability.TryGetValue(nodeC, out double oldValA) ? oldValA : DefaultValue;
-                double Pr_BC = bVector.TryGetValue(nodeC, out double oldValB) ? oldValB : DefaultValue;
-
-                if (neighbor.Equals(nodeC) || Pr_BC > Pr_AC)
-                {
+                    packet.PacketHeader.IncrementHopCount();
                     _packetSender.ExecuteSend(packet, neighbor);
                 }
             }
@@ -379,7 +354,7 @@ namespace TacMesh.Core.assets.routing.prophet
                         foreach (string neighbor in _neighborTable.GetCurrentNeighbors())
                         {
                             _exchangeHandler.DispatchVectorExchange(neighbor, _deliveryProbability);
-                            DispatchBufferToNeighbor(neighbor); // dispatch the buffer between every delay
+                            DispatchBuffer(neighbor); // dispatch the buffer between every delay
                         }
 
                         // delay between each cleanup and dispatch

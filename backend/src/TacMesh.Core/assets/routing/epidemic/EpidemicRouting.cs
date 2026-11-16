@@ -14,6 +14,7 @@ namespace TacMesh.Core.assets.routing.epidemic
         private readonly NeighborTable _neighborTable;        
         private readonly EpidemicExchangeHandler _exchangeHandler;
 
+        private const int DispatchDelay = 5000; // summary vector dispatch delay
 
         // constructor
         public EpidemicRouting(NeighborTable neighborTable, EpidemicExchangeHandler exchangeHandler)
@@ -23,6 +24,9 @@ namespace TacMesh.Core.assets.routing.epidemic
 
             // attach event handler for discovering new neighbors
             _neighborTable.OnNeighborDiscovered += (s, e) => _exchangeHandler.DispatchVector(e);
+
+            // dispatch the summary vector each 'DispatchDelay' interval
+            RunSummaryVectorDispatch();
         }
         
         // --- IRouting interface methods ---
@@ -48,5 +52,30 @@ namespace TacMesh.Core.assets.routing.epidemic
         /// <param name="exchangePayload">The routing exchange payload bytes.</param>
         public void ProcessRoutingExchange(string senderId, byte[] exchangePayload) 
             => _exchangeHandler.ProcessVectorExchange(senderId, exchangePayload); 
+
+        /// <summary>
+        /// Dispatcher method to dispatch the summary vector to each neighbor every 'DispatchDelay'
+        /// to ensure neighbors don't get stuck with stale information without updates
+        /// </summary>
+        private void RunSummaryVectorDispatch()
+        {
+            Task.Run(async () =>
+            {
+                while (true)
+                {
+                    try
+                    {                        
+                        foreach (string neighbor in _neighborTable.GetCurrentNeighbors())
+                            _exchangeHandler.DispatchVector(neighbor);
+
+                        await Task.Delay(DispatchDelay);
+                    }
+                    catch (Exception e)
+                    {
+                        Console.WriteLine($"[EPIDEMIC] Failed to dispatch summary vector to neighbor due to: \"{e.Message}\"");
+                    }
+                }
+            });
+        }
     }
 }
