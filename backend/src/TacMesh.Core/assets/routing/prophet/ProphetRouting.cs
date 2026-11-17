@@ -1,5 +1,4 @@
 ﻿using System.Collections.Concurrent;
-using System.Security.Cryptography;
 using TacMesh.Core.assets.node.packet;
 using TacMesh.Core.assets.node.packet.buffer;
 using TacMesh.Core.assets.routing.epidemic;
