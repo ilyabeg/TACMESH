@@ -10,4 +10,15 @@
     <Folder Include="tables\routing\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<Content Include="..\..\database\scripts\node-database-script.sql">
+		<Link>node-database-script.sql</Link>
+		<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	</Content>
+  </ItemGroup>
+
 </Project>

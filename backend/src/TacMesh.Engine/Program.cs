@@ -13,6 +13,7 @@ using TacMesh.Core.assets.routing.epidemic;
 using TacMesh.Core.assets.routing.prophet;
 using TacMesh.Core.communication.radio_communication;
 using TacMesh.Core.communication.simulation_communication;
+using TacMesh.Core.database;
 using TacMesh.Core.database_related;
 using TacMesh.Core.events.dispatchers;
 using TacMesh.Core.hardware_mode;
@@ -124,8 +125,10 @@ namespace TacMesh.Engine
 
                 // Input Listener
                 //IInputListener inputControl = new LauncherControl(nodeInfo.NodeId, nodeConfigs, beaconEmitter);
-                IInputListener inputControl = new UserControl(packetDispatcher, nodeConfigs, beaconEmitter, lamportClock, senderCounter);                
+                IInputListener inputControl = new UserControl(packetDispatcher, nodeConfigs, beaconEmitter, lamportClock, senderCounter);
 
+                // Node Database
+                NodeDatabase nodeDatabase = new NodeDatabase(nodeInfo.NodeId);
 
                 // --- inject all dependencies --- 
                 Node node = new Node(nodeInfo, nodeConfigs, simTransport, neighborTable, heartbeater, packetProcessor, inputControl);

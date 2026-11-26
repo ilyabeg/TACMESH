@@ -65,7 +65,7 @@ app.whenReady().then(() => {
   const browserWindow = createWindow()
 
   // execute the launcher instance for this app
-  const numOfEngines = 5; // <- TEMPORARY 
+  const numOfEngines = 1; // <- TEMPORARY 
   launchLauncher(browserWindow, numOfEngines);
 
   attachEventDispatchers();
