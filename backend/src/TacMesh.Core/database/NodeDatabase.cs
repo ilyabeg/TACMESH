@@ -71,6 +71,17 @@ namespace TacMesh.Core.database
             //
             SqliteConnection connection = new SqliteConnection(_connectionString);
             connection.Open();
+
+            // configure the wal settings on every new connection to the database
+            // because these setting aren't saved in the db file and reset every 
+            // time the connection closes
+            //
+            string walConfiguration = """
+                PRAGMA synchronous = NORMAL; -- forces writing to disk on WAL mode checkpoints
+                PRAGMA busy_timeout = 5000; -- makes blocked writer threads wait up to 5 secs
+            """;
+            ExecuteQuery(walConfiguration);
+
             return connection;
         }
 
@@ -81,9 +92,16 @@ namespace TacMesh.Core.database
             // connect to the db file
             //
             using (SqliteConnection sqliteConnection = OpenConnection())
-            {                
-                // read all of the sql script file
-                string sqlScript = ReadScript();
+            {
+                // initialization wal mode command
+                //
+                using (SqliteCommand command = sqliteConnection.CreateCommand())
+                {
+                    command.CommandText = "PRAGMA journal_mode = WAL;";
+                    command.ExecuteNonQuery();
+                }
+                
+                string sqlScript = ReadScript(); // read all of the database sql script
 
                 // create sqlite command and execute the sql script
                 //
@@ -420,7 +438,7 @@ namespace TacMesh.Core.database
         /// <param name="query">The query to execute</param>
         /// <param name="addParams">The paramaters collection provided for the query</param>
         /// <returns>The amount of rows updated</returns>
-        private int ExecuteQuery(string query, Action<SqliteParameterCollection> addParams)
+        private int ExecuteQuery(string query, Action<SqliteParameterCollection>? addParams = null)
         {
             // open a connection to the node's database
             //
@@ -429,9 +447,11 @@ namespace TacMesh.Core.database
 
             command.CommandText = query; // add the query to the command
 
-            // add parameters and execute
+            // add parameters if provided
             //
-            addParams(command.Parameters);
+            addParams?.Invoke(command.Parameters);
+
+            // execute command
             return command.ExecuteNonQuery();
         }
     }
