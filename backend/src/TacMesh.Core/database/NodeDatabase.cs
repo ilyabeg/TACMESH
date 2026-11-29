@@ -56,6 +56,7 @@ namespace TacMesh.Core.database
             InitDatabase(); // initialize the database for this specific node instance
         }
 
+        
         // --- helper methods ---
 
         // helper to read all text from the database sql script
@@ -94,10 +95,49 @@ namespace TacMesh.Core.database
             }
         }
 
+
         // --- database tables methods ---
 
         /// <summary>
-        /// Pending Messages Table updater
+        /// Pending Message inserter. Inserts a new row into the pending messages
+        /// table using the provided parameters.
+        /// </summary>
+        public void InsertIntoPendingMessages(
+            Guid message_id,
+            int priority,
+            long ttl,
+            int copies_transferred
+        )
+        {
+            if (message_id == Guid.Empty)
+                throw new ArgumentException(message: "[NodeDatabase] message_id must not be empty!");
+
+            // build the update command query
+            //
+            string query = """
+                insert into pending_messages (message_id, priority, ttl, copies_transferred)
+                values (
+                    @message_id,
+                    @priority,
+                    @ttl,
+                    @copies_transferred
+                )
+            """;
+
+            // execute the query with the provided params
+            //
+            ExecuteQuery(query, (parameters) =>
+            {
+                parameters.Add(parameterName: "@message_id", SqliteType.Blob).Value = message_id.ToByteArray();
+                parameters.Add(parameterName: "@priority", SqliteType.Integer).Value = priority;
+                parameters.Add(parameterName: "@ttl", SqliteType.Integer).Value = ttl;
+                parameters.Add(parameterName: "@copies_transferred", SqliteType.Integer).Value = copies_transferred;
+            });
+        }
+
+        /// <summary>
+        /// Pending Messages Table updater. updates and exisisting row in the table
+        /// using the provided parameters.
         /// </summary>
         public void UpdatePendingMessages(
             Guid message_id,
@@ -135,8 +175,13 @@ namespace TacMesh.Core.database
             });
         }
 
+
+        // --- Forwarded Messages ---
+
         /// <summary>
-        /// Forwarded Messages Table updater
+        /// Forwarded Messages Table updater. Inserts a new forwarded message row if the 
+        /// message_id does not exist in the table yet. Otherwise, updates the existing
+        /// row using the provided parameters.
         /// </summary>
         public void UpdateForwardedMessages(
             Guid message_id,
@@ -150,10 +195,16 @@ namespace TacMesh.Core.database
             // build the update query
             //
             string query = """
-                update forwarded_messages
-                set timestamp_ms = COALESCE(@timestamp_ms, timestamp_ms),
-                    hop_count = COALESCE(@hop_count, hop_count)
-                where message_id = @message_id
+             insert into forwarded_messages (message_id, timestamp_ms, hop_count)
+                values (
+                    @message_id, 
+                    COALESCE(@timestamp_ms, 0), -- defaults to 0 if unprovided timestamp on INSERT
+                    COALESCE(@hop_count, 0) -- defaults to 0 if unprovided hop count on INSERT
+                )
+                on conflict (message_id)
+                do update set -- runs only if INSERT failed
+                    timestamp_ms = COALESCE(@timestamp_ms , timestamp_ms),
+                    hop_count = COALESCE(@hop_count , hop_count)
             """;
 
             // convert timestamp to unix epoch time in ms
@@ -173,14 +224,19 @@ namespace TacMesh.Core.database
             });
         }
 
+
+        // --- Locations ---
+
         /// <summary>
-        /// Locations Table updater
+        /// Locations Table updater. Inserts a new location report row if the 
+        /// source_id does not exist in the table yet. Otherwise, updates the existing
+        /// row using the provided parameters.
         /// </summary>
         public void UpdateLocations(
             string source_id,
+            byte[] digital_signature,
             double? location_x = null,
-            double? location_y = null,
-            byte[]? digital_signature = null
+            double? location_y = null
         )
         {
             if (string.IsNullOrWhiteSpace(source_id))
@@ -189,11 +245,18 @@ namespace TacMesh.Core.database
             // build the update query
             //
             string query = """
-                update locations
-                set location_x = COALESCE(@location_x, location_x),
-                    location_y = COALESCE(@location_y, location_y),
-                    digital_signature = COALESCE(@digital_signature, digital_signature)
-                where source_id = @source_id
+            insert into locations (source_id, location_x, location_y, digital_signature)
+                values (
+                    @source_id, 
+                    COALESCE(@location_x, 0), -- defaults to 0 if unprovided location on INSERT
+                    COALESCE(@location_y, 0), -- defaults to 0 if unprovided location on INSERT
+                    @digital_signature
+                )
+                on conflict (source_id)
+                do update set -- runs only if INSERT failed
+                    location_x = COALESCE(@location_x , location_x),
+                    location_y = COALESCE(@location_y , location_y),
+                    digital_signature = COALESCE(@digital_signature , digital_signature)
             """;
 
             // execute the query with the provided params
@@ -203,12 +266,67 @@ namespace TacMesh.Core.database
                 parameters.Add(parameterName: "@source_id", SqliteType.Text).Value = source_id;
                 parameters.Add(parameterName: "@location_x", SqliteType.Real).Value = (object?)location_x ?? DBNull.Value;
                 parameters.Add(parameterName: "@location_y", SqliteType.Real).Value = (object?)location_y ?? DBNull.Value;
-                parameters.Add(parameterName: "@digital_signature", SqliteType.Blob).Value = (object?)digital_signature ?? DBNull.Value;
+                parameters.Add(parameterName: "@digital_signature", SqliteType.Blob).Value = digital_signature;
+            });
+        }
+
+
+        // --- Wounded Events ---
+
+        /// <summary>
+        /// Wounded Events Table inserter. Inserts a new row into the wounded events
+        /// table using the provided parameters.
+        /// </summary>
+        public void InsertIntoWoundedEvents(
+            int event_id,
+            double location_x,
+            double location_y,
+            int urgency_level,
+            DateTime timestamp_ms,
+            byte[]? chosen_route = null // chosen route may be null
+        )
+        {
+            // build the update query
+            //
+            string query = """
+                insert into wounded_events (
+                    event_id,
+                    location_x,
+                    location_y,
+                    urgency_level,
+                    timestamp_ms,
+                    chosen_route
+                )
+                values (
+                    @event_id,
+                    @location_x,
+                    @location_y,
+                    @urgency_level,
+                    @timestamp_ms,
+                    @chosen_route
+                )
+            """;
+
+            // convert timestamp to unix epoch time in ms
+            //
+            object time_ms = new DateTimeOffset(timestamp_ms).ToUnixTimeMilliseconds();
+
+            // execute the query with the provided params
+            //
+            ExecuteQuery(query, (parameters) =>
+            {
+                parameters.Add(parameterName: "@event_id", SqliteType.Integer).Value = event_id;
+                parameters.Add(parameterName: "@location_x", SqliteType.Real).Value = location_x;
+                parameters.Add(parameterName: "@location_y", SqliteType.Real).Value = location_y;
+                parameters.Add(parameterName: "@urgency_level", SqliteType.Integer).Value = urgency_level;
+                parameters.Add(parameterName: "@timestamp_ms", SqliteType.Integer).Value = time_ms;
+                parameters.Add(parameterName: "@chosen_route", SqliteType.Blob).Value = (object?)chosen_route ?? DBNull.Value;
             });
         }
 
         /// <summary>
-        /// Wounded Events Table updater
+        /// Wounded Events Table updater. updates and exisisting row in the table
+        /// using the provided parameters.
         /// </summary>
         public void UpdateWoundedEvents(
             int event_id,
@@ -250,8 +368,13 @@ namespace TacMesh.Core.database
             });
         }
 
+
+        // --- Security State ---
+
         /// <summary>
-        /// Security State Table updater
+        /// Security State Table updater. Inserts a new security state row if the 
+        /// node_id does not exist in the table yet. Otherwise, updates the existing
+        /// row using the provided parameters.
         /// </summary>
         public void UpdateSecurityState(
             string node_id,
@@ -265,10 +388,16 @@ namespace TacMesh.Core.database
             // build the update query
             //
             string query = """
-                update security_state
-                set key_state = COALESCE(@key_state, key_state),
-                    sender_counter = COALESCE(@sender_counter, sender_counter)
-                where node_id = @node_id
+                insert into security_state (node_id, key_state, sender_counter)
+                values (
+                    @node_id, 
+                    @key_state, -- defaults to NULL value on INSERT (allowed for key state)
+                    COALESCE(@sender_counter, 0) -- defaults to 0 if unprovided sender counter on INSERT
+                )
+                on conflict (node_id)
+                do update set -- runs only if INSERT failed
+                    key_state = COALESCE(@key_state , key_state),
+                    sender_counter = COALESCE(@sender_counter , sender_counter)
             """;
 
             // execute the query with the provided params
@@ -280,6 +409,7 @@ namespace TacMesh.Core.database
                 parameters.Add(parameterName: "@sender_counter", SqliteType.Integer).Value = (object?)sender_counter ?? DBNull.Value;
             });
         }
+
 
         // --- Query execution helper ---
 
