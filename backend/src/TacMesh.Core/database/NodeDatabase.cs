@@ -198,6 +198,30 @@ namespace TacMesh.Core.database
             });
         }
 
+        /// <summary>
+        /// Pending Message deleter. deletes a row from the pending messages tables
+        /// based on the provided message id.
+        /// </summary>
+        /// <param name="message_id">The message id row to remove from the table</param>
+        public void DeletePendingMessage(Guid message_id)
+        {
+            if (message_id == Guid.Empty)
+                throw new ArgumentException(message: "[NodeDatabase] message_id must not be empty!");
+
+            // build the delete command query
+            //
+            string query = """
+                delete from pending_messages                
+                where message_id = @message_id
+            """;
+
+            // execute the query with the provided message id
+            //
+            ExecuteQuery(query, (parameters) =>
+            {
+                parameters.Add(parameterName: "@message_id", SqliteType.Blob).Value = message_id.ToByteArray();
+            });
+        }
 
         // --- Forwarded Messages ---
 
