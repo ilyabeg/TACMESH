@@ -92,6 +92,9 @@ namespace TacMesh.Engine
                 IByteSerializer<List<string>> linkStateSerializer = new LinkStateSerializer();
                 IByteSerializer<ConcurrentDictionary<string, double>> prophetSerializer = new ProphetExchangeSerializer();
 
+                // Node Database
+                NodeDatabase nodeDatabase = new NodeDatabase(nodeInfo.NodeId);
+
                 // Sender Counter state
                 SenderCounter senderCounter = new SenderCounter();
 
@@ -127,8 +130,9 @@ namespace TacMesh.Engine
                 //IInputListener inputControl = new LauncherControl(nodeInfo.NodeId, nodeConfigs, beaconEmitter);
                 IInputListener inputControl = new UserControl(packetDispatcher, nodeConfigs, beaconEmitter, lamportClock, senderCounter);
 
-                // Node Database
-                NodeDatabase nodeDatabase = new NodeDatabase(nodeInfo.NodeId);
+                // Load Database into memory
+                DatabaseLoader databaseLoader = new DatabaseLoader(nodeDatabase, packetSerializer, systemClock, packetBuffer, networkTopology);
+                databaseLoader.Load();
 
                 // --- inject all dependencies --- 
                 Node node = new Node(nodeInfo, nodeConfigs, simTransport, neighborTable, heartbeater, packetProcessor, inputControl);

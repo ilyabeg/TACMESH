@@ -132,23 +132,31 @@ namespace TacMesh.Core.database
             Guid message_id,
             int priority,
             long ttl,
-            int copies_transferred
+            DateTime created_ms,
+            int copies_transferred,
+            byte[] raw_packet
         )
         {
-            if (message_id == Guid.Empty)
-                throw new ArgumentException(message: "[NodeDatabase] message_id must not be empty!");
+            if (message_id == Guid.Empty || raw_packet == null)
+                throw new ArgumentException(message: "[NodeDatabase] message_id and pacjet bytes must not be empty!");
 
             // build the update command query
             //
             string query = """
-                insert into pending_messages (message_id, priority, ttl, copies_transferred)
+                insert into pending_messages (message_id, priority, ttl, created_ms, copies_transferred, raw_packet)
                 values (
                     @message_id,
                     @priority,
                     @ttl,
-                    @copies_transferred
+                    @created_ms,
+                    @copies_transferred,
+                    @raw_packet
                 )
             """;
+
+            // convert timestamp to unix epoch time in ms
+            //
+            object time_ms = new DateTimeOffset(created_ms).ToUnixTimeMilliseconds();
 
             // execute the query with the provided params
             //
@@ -157,7 +165,9 @@ namespace TacMesh.Core.database
                 parameters.Add(parameterName: "@message_id", SqliteType.Blob).Value = message_id.ToByteArray();
                 parameters.Add(parameterName: "@priority", SqliteType.Integer).Value = priority;
                 parameters.Add(parameterName: "@ttl", SqliteType.Integer).Value = ttl;
+                parameters.Add(parameterName: "@created_ms", SqliteType.Integer).Value = time_ms;
                 parameters.Add(parameterName: "@copies_transferred", SqliteType.Integer).Value = copies_transferred;
+                parameters.Add(parameterName: "@raw_packet", SqliteType.Blob).Value = raw_packet;
             });
         }
 
@@ -169,7 +179,9 @@ namespace TacMesh.Core.database
             Guid message_id,
             int? priority = null,
             long? ttl = null,
-            int? copies_transferred = null
+            DateTime? created_ms = null,
+            int? copies_transferred = null,
+            byte[]? raw_packet = null
         )
         {
             if (message_id == Guid.Empty)
@@ -184,9 +196,17 @@ namespace TacMesh.Core.database
                 update pending_messages
                 set priority = COALESCE(@priority, priority),
                     ttl = COALESCE(@ttl, ttl),
-                    copies_transferred = COALESCE(@copies_transferred, copies_transferred)
+                    created_ms = COALESCE(@created_ms, created_ms),
+                    copies_transferred = COALESCE(@copies_transferred, copies_transferred),
+                    raw_packet = COALESCE(@raw_packet, raw_packet)
                 where message_id = @message_id
             """;
+
+            // convert timestamp to unix epoch time in ms
+            //
+            object time_ms = (created_ms == null) ? 
+                DBNull.Value : 
+                new DateTimeOffset((DateTime)created_ms).ToUnixTimeMilliseconds();
 
             // execute the query with the provided params
             // NOTE: pass in a DBNull value which is an SQL null instead of a c#
@@ -197,7 +217,10 @@ namespace TacMesh.Core.database
                 parameters.Add(parameterName: "@message_id", SqliteType.Blob).Value = message_id.ToByteArray();
                 parameters.Add(parameterName: "@priority", SqliteType.Integer).Value = (object?)priority ?? DBNull.Value;
                 parameters.Add(parameterName: "@ttl", SqliteType.Integer).Value = (object?)ttl ?? DBNull.Value;
+                parameters.Add(parameterName: "@created_ms", SqliteType.Integer).Value = (object?)time_ms ?? DBNull.Value;
                 parameters.Add(parameterName: "@copies_transferred", SqliteType.Integer).Value = (object?)copies_transferred ?? DBNull.Value;
+                parameters.Add(parameterName: "@raw_packet", SqliteType.Blob).Value = (object?)raw_packet ?? DBNull.Value;
+
             });
         }
 
@@ -233,7 +256,7 @@ namespace TacMesh.Core.database
         public List<PendingMessageRecord> ReadPendingMessages()
         {
             string query = """
-                select message_id, priority, ttl, copies_transferred
+                select message_id, priority, ttl, created_ms, copies_transferred, raw_packet
                 from pending_messages 
             """;
 
@@ -242,7 +265,9 @@ namespace TacMesh.Core.database
             string id = nameof(PendingMessageRecord.Message_id);
             string priority = nameof(PendingMessageRecord.Priority);
             string ttl = nameof(PendingMessageRecord.Ttl);
+            string created_ms = nameof(PendingMessageRecord.Created_ms);
             string copies = nameof(PendingMessageRecord.Copies_transferred);
+            string packet = nameof(PendingMessageRecord.Raw_packet);
 
             // attach lambda to read the specific field values
             // using the provided reader from the reader helper method
@@ -251,7 +276,9 @@ namespace TacMesh.Core.database
                 Message_id: new Guid(reader.GetFieldValue<byte[]>(id)),
                 Priority: reader.GetInt32(priority),
                 Ttl: reader.GetInt64(ttl),
-                Copies_transferred: reader.GetInt32(copies)
+                Created_ms: DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(created_ms)).LocalDateTime,
+                Copies_transferred: reader.GetInt32(copies),
+                Raw_packet: reader.GetFieldValue<byte[]>(packet) 
             ));
         }
 

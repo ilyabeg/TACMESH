@@ -18,7 +18,9 @@ CREATE TABLE IF NOT EXISTS pending_messages (
 	message_id BLOB PRIMARY KEY CHECK (length(message_id) = 16),
 	priority INTEGER NOT NULL CHECK (priority BETWEEN 1 AND 10),
 	ttl INTEGER NOT NULL CHECK (ttl >= 0),
-	copies_transferred INTEGER NOT NULL CHECK (copies_transferred >= 0) DEFAULT 0
+	created_ms INTEGER NOT NULL CHECK (created_ms >= 0),
+	copies_transferred INTEGER NOT NULL CHECK (copies_transferred >= 0) DEFAULT 0,
+	raw_packet BLOB NOT NULL
 );
 
 -- locally forwarded messages table
