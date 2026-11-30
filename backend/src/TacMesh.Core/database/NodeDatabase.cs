@@ -263,7 +263,7 @@ namespace TacMesh.Core.database
         /// message_id does not exist in the table yet. Otherwise, updates the existing
         /// row using the provided parameters.
         /// </summary>
-        public void UpdateForwardedMessages(
+        public void AddOrUpdateForwardedMessages(
             Guid message_id,
             DateTime? timestamp_ms = null,
             byte? hop_count = null
@@ -339,7 +339,7 @@ namespace TacMesh.Core.database
         /// source_id does not exist in the table yet. Otherwise, updates the existing
         /// row using the provided parameters.
         /// </summary>
-        public void UpdateLocations(
+        public void AddOrUpdateLocations(
             string source_id,
             byte[] digital_signature,
             double? location_x = null,
@@ -545,7 +545,7 @@ namespace TacMesh.Core.database
         /// node_id does not exist in the table yet. Otherwise, updates the existing
         /// row using the provided parameters.
         /// </summary>
-        public void UpdateSecurityState(
+        public void AddOrUpdateSecurityState(
             string node_id,
             byte[]? key_state = null,
             long? sender_counter = null
