@@ -15,6 +15,7 @@ namespace TacMesh.Core.database
         private readonly string _scriptPath; // the node database script file path
         private const string _nodeDbScript = "node-database-script.sql"; // the node database script file name
         private const string _databasesDir = "databases"; // the constant databases directory name
+        private readonly object _writeLock = new object(); // write lock to allow one writer thread at a time
 
 
         // constructor
@@ -76,12 +77,16 @@ namespace TacMesh.Core.database
             // because these setting aren't saved in the db file and reset every 
             // time the connection closes
             //
-            string walConfiguration = """
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = """
                 PRAGMA synchronous = NORMAL; -- forces writing to disk on WAL mode checkpoints
                 PRAGMA busy_timeout = 5000; -- makes blocked writer threads wait up to 5 secs
             """;
-            ExecuteQuery(walConfiguration);
 
+            // execute the connection configuration command
+            // and return the connection object
+            //
+            command.ExecuteNonQuery();
             return connection;
         }
 
@@ -414,8 +419,8 @@ namespace TacMesh.Core.database
                 )
                 on conflict (node_id)
                 do update set -- runs only if INSERT failed
-                    key_state = COALESCE(@key_state , key_state),
-                    sender_counter = COALESCE(@sender_counter , sender_counter)
+                    key_state = COALESCE(@key_state, key_state),
+                    sender_counter = MAX(COALESCE(@sender_counter, sender_counter), sender_counter) -- ensure max value only
             """;
 
             // execute the query with the provided params
@@ -440,19 +445,25 @@ namespace TacMesh.Core.database
         /// <returns>The amount of rows updated</returns>
         private int ExecuteQuery(string query, Action<SqliteParameterCollection>? addParams = null)
         {
-            // open a connection to the node's database
+            // write lock is optional but better to ensure only 1 writer thread works at
+            // a time, even though WAL mode tkes care of that, just in case to 
+            // prevent writer timeouts and crashes
             //
-            using SqliteConnection connection = OpenConnection();
-            using SqliteCommand command = connection.CreateCommand();
+            lock (_writeLock)
+            {
+                // open a connection to the node's database
+                //
+                using SqliteConnection connection = OpenConnection();
+                using SqliteCommand command = connection.CreateCommand();
 
-            command.CommandText = query; // add the query to the command
+                command.CommandText = query; // add the query to the command
 
-            // add parameters if provided
-            //
-            addParams?.Invoke(command.Parameters);
+                // add parameters if provided
+                addParams?.Invoke(command.Parameters);
 
-            // execute command
-            return command.ExecuteNonQuery();
+                // execute command
+                return command.ExecuteNonQuery();
+            }            
         }
     }
 }
