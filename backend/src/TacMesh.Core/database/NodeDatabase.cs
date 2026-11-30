@@ -1,4 +1,5 @@
 ﻿using Microsoft.Data.Sqlite;
+using System.Data;
 
 namespace TacMesh.Core.database
 {
@@ -121,6 +122,8 @@ namespace TacMesh.Core.database
 
         // --- database tables methods ---
 
+        // --- Pending Messages ---
+
         /// <summary>
         /// Pending Message inserter. Inserts a new row into the pending messages
         /// table using the provided parameters.
@@ -223,6 +226,36 @@ namespace TacMesh.Core.database
             });
         }
 
+        /// <summary>
+        /// Reads all of the pending messages records from the database
+        /// </summary>
+        /// <returns>List of all row records from the table</returns>
+        public List<PendingMessageRecord> ReadPendingMessages()
+        {
+            string query = """
+                select message_id, priority, ttl, copies_transferred
+                from pending_messages 
+            """;
+
+            // field identifiers to access specific colunm values
+            //
+            string id = nameof(PendingMessageRecord.Message_id);
+            string priority = nameof(PendingMessageRecord.Priority);
+            string ttl = nameof(PendingMessageRecord.Ttl);
+            string copies = nameof(PendingMessageRecord.Copies_transferred);
+
+            // attach lambda to read the specific field values
+            // using the provided reader from the reader helper method
+            //
+            return Select(query, (reader) => new PendingMessageRecord(
+                Message_id: new Guid(reader.GetFieldValue<byte[]>(id)),
+                Priority: reader.GetInt32(priority),
+                Ttl: reader.GetInt64(ttl),
+                Copies_transferred: reader.GetInt32(copies)
+            ));
+        }
+
+
         // --- Forwarded Messages ---
 
         /// <summary>
@@ -271,6 +304,33 @@ namespace TacMesh.Core.database
             });
         }
 
+        /// <summary>
+        /// Reads all of the forwarded messages records from the database
+        /// </summary>
+        /// <returns>List of all row records from the table</returns>
+        public List<ForwardedMessageRecord> ReadForwardedMessages()
+        {
+            string query = """
+                select message_id, timestamp_ms, hop_count
+                from forwarded_messages 
+            """;
+
+            // field identifiers to access specific colunm values
+            //
+            string id = nameof(ForwardedMessageRecord.Message_id);
+            string timestamp = nameof(ForwardedMessageRecord.Timestamp_ms);
+            string hop = nameof(ForwardedMessageRecord.Hop_count);
+
+            // attach lambda to read the specific field values
+            // using the provided reader from the reader helper method
+            //
+            return Select(query, (reader) => new ForwardedMessageRecord(
+                Message_id: new Guid(reader.GetFieldValue<byte[]>(id)),
+                Timestamp_ms: DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(timestamp)).LocalDateTime,
+                Hop_count: reader.GetByte(hop)
+            ));
+        }
+
 
         // --- Locations ---
 
@@ -286,8 +346,8 @@ namespace TacMesh.Core.database
             double? location_y = null
         )
         {
-            if (string.IsNullOrWhiteSpace(source_id))
-                throw new ArgumentException(message: "[NodeDatabase] source_id must not be null!");
+            if (string.IsNullOrWhiteSpace(source_id) || digital_signature == null)
+                throw new ArgumentException(message: "[NodeDatabase] source_id and signature must not be null!");
 
             // build the update query
             //
@@ -315,6 +375,35 @@ namespace TacMesh.Core.database
                 parameters.Add(parameterName: "@location_y", SqliteType.Real).Value = (object?)location_y ?? DBNull.Value;
                 parameters.Add(parameterName: "@digital_signature", SqliteType.Blob).Value = digital_signature;
             });
+        }
+
+        /// <summary>
+        /// Reads all of the location records from the database
+        /// </summary>
+        /// <returns>List of all row records from the table</returns>
+        public List<LocationRecord> ReadLocations()
+        {
+            string query = """
+                select source_id, location_x, location_y, digital_signature
+                from locations 
+            """;
+
+            // field identifiers to access specific colunm values
+            //
+            string id = nameof(LocationRecord.Source_id);
+            string x = nameof(LocationRecord.Location_x);
+            string y = nameof(LocationRecord.Location_y);
+            string sig = nameof(LocationRecord.Digital_signature);
+
+            // attach lambda to read the specific field values
+            // using the provided reader from the reader helper method
+            //
+            return Select(query, (reader) => new LocationRecord(
+                Source_id: reader.GetString(id),
+                Location_x: reader.GetDouble(x),
+                Location_y: reader.GetDouble(y),
+                Digital_signature: reader.GetFieldValue<byte[]>(sig)
+            ));
         }
 
 
@@ -415,6 +504,39 @@ namespace TacMesh.Core.database
             });
         }
 
+        /// <summary>
+        /// Reads all of the wounded events records from the database
+        /// </summary>
+        /// <returns>List of all row records from the table</returns>
+        public List<WoundedEventRecord> ReadWoundedEvents()
+        {
+            string query = """
+                select event_id, location_x, location_y, urgency_level, timestamp_ms, chosen_route
+                from wounded_events 
+            """;
+
+            // field identifiers to access specific colunm values
+            //
+            string id = nameof(WoundedEventRecord.Event_id);
+            string x = nameof(WoundedEventRecord.Location_x);
+            string y = nameof(WoundedEventRecord.Location_y);
+            string urgency = nameof(WoundedEventRecord.Urgency_level);
+            string timestamp = nameof(WoundedEventRecord.Timestamp_ms);
+            string route = nameof(WoundedEventRecord.Chosen_route);
+
+            // attach lambda to read the specific field values
+            // using the provided reader from the reader helper method
+            //
+            return Select(query, (reader) => new WoundedEventRecord(
+                Event_id: reader.GetInt32(id),
+                Location_x: reader.GetDouble(x),
+                Location_y: reader.GetDouble(y),
+                Urgency_level: reader.GetInt32(urgency),
+                Timestamp_ms: DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(timestamp)).LocalDateTime,
+                Chosen_route: reader.IsDBNull(route) ? null : reader.GetFieldValue<byte[]>(route) // ensure null if DBNull
+            ));
+        }
+
 
         // --- Security State ---
 
@@ -457,6 +579,33 @@ namespace TacMesh.Core.database
             });
         }
 
+        /// <summary>
+        /// Reads all of the security state records from the database
+        /// </summary>
+        /// <returns>List of all row records from the table</returns>
+        public List<SecurityStateRecord> ReadSecurityState()
+        {
+            string query = """
+                select node_id, key_state, sender_counter
+                from security_state
+            """;
+
+            // field identifiers to access specific colunm values
+            //
+            string id = nameof(SecurityStateRecord.Node_id);
+            string key = nameof(SecurityStateRecord.Key_state);
+            string sender = nameof(SecurityStateRecord.Sender_counter);
+
+            // attach lambda to read the specific field values
+            // using the provided reader from the reader helper method
+            //
+            return Select(query, (reader) => new SecurityStateRecord(
+                Node_id: reader.GetString(id),
+                Key_state: reader.IsDBNull(key) ? null : reader.GetFieldValue<byte[]>(key), // ensure null if DBNull
+                Sender_counter: reader.GetInt64(sender)
+            ));
+        }
+
 
         // --- Query execution helper ---
 
@@ -465,7 +614,7 @@ namespace TacMesh.Core.database
         /// a command query using the provided sqlite parameter collection func
         /// </summary>
         /// <param name="query">The query to execute</param>
-        /// <param name="addParams">The paramaters collection provided for the query</param>
+        /// <param name="addParams">Non-mandatory parameters adder method to the query.</param>
         /// <returns>The amount of rows updated</returns>
         private int ExecuteQuery(string query, Action<SqliteParameterCollection>? addParams = null)
         {
@@ -488,6 +637,46 @@ namespace TacMesh.Core.database
                 // execute command
                 return command.ExecuteNonQuery();
             }            
+        }
+
+
+        // --- Reading execution helper ---
+
+        /// <summary>
+        /// private generic helper to execute a SELECT query on the node database.
+        /// selects/reads any kind of data and returns a list of the select result.
+        /// no lock needed, readers can read while writers write.
+        /// </summary>
+        /// <typeparam name="T">The type of data to be selected</typeparam>
+        /// <param name="query">The select query to run</param>
+        /// <param name="mapField">Function to map between the current reader row and the field columns</param>
+        /// <param name="addParams">Non-mandatory parameters adder method to the query.</param>
+        /// <returns>The select query result</returns>
+        private List<T> Select<T>(
+            string query,
+            Func<SqliteDataReader, T> mapField,
+            Action<SqliteParameterCollection>? addParams = null
+        )
+        {
+            // final select result
+            List<T> result = new List<T>();
+
+            using SqliteConnection connection = OpenConnection();
+            using SqliteCommand command = connection.CreateCommand();
+
+            command.CommandText = query; // add select query to the command
+
+            // add parameters if provided
+            addParams?.Invoke(command.Parameters);
+
+            // execute select
+            //
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read()) // .read() reads each row from the select query result
+            {
+                result.Add(mapField(reader));
+            }
+            return result;
         }
     }
 }
