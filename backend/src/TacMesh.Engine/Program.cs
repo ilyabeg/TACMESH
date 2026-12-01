@@ -103,7 +103,7 @@ namespace TacMesh.Engine
                 NeighborTable neighborTable = new NeighborTable(systemClock);
 
                 // Packet Buffer, Packet Sender
-                PacketBuffer packetBuffer = new PacketBuffer(systemClock);
+                PacketBuffer packetBuffer = new PacketBuffer(systemClock, packetSerializer, nodeDatabase);
                 PacketSender packetSender = new PacketSender(packetSerializer, neighborTable, simTransport);
 
                 // Routing Exchange Handlers

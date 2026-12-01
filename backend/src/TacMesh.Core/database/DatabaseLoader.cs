@@ -70,10 +70,13 @@ namespace TacMesh.Core.database
                     //                
                     DataPacket packet = _packetSerializer.Deserialize(pendingMsg.Raw_packet);
 
-                    // PERSONAL NOTE: change this Add() to Load() in the buffer!
-                    //
-                    _packetBuffer.Add(packet); 
-                }                
+                    _packetBuffer.LoadIntoMemory(packet); // load packet into the buffer memory
+                }
+                else
+                {
+                    // delete expired pending message from the database
+                    _db.DeletePendingMessage(pendingMsg.Message_id);
+                }
             }
         }
 

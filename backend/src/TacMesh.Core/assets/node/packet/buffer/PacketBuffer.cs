@@ -1,4 +1,7 @@
-﻿using TacMesh.Core.interfaces.clock_interfaces;
+﻿using TacMesh.Core.database;
+using TacMesh.Core.interfaces;
+using TacMesh.Core.interfaces.clock_interfaces;
+using TacMesh.Core.interfaces.serializers;
 using TacMesh.Core.packet;
 
 namespace TacMesh.Core.assets.node.packet.buffer
@@ -19,11 +22,19 @@ namespace TacMesh.Core.assets.node.packet.buffer
         // dictionary to hold messages by their recipient id, ordered by max priority
         private readonly Dictionary<string, PriorityQueue<DataPacket, int>> _messagesByRecipient;
 
+        // byte serializer to serialize packets into the database
+        private readonly IByteSerializer<DataPacket> _serializer;
+
+        // node database to write pending messages to disk
+        private readonly NodeDatabase _db;
+
 
         // constructor
-        public PacketBuffer(IClock clock)
+        public PacketBuffer(IClock clock, IByteSerializer<DataPacket> serializer, NodeDatabase database)
         {
             _sysClock = clock;
+            _serializer = serializer;
+            _db = database;
 
             // init total packets count as 0
             _TOTAL_PACKETS = 0;
@@ -109,14 +120,19 @@ namespace TacMesh.Core.assets.node.packet.buffer
                     RemoveOldestPacket();
                 }
 
-                // insert the packet to the corrisponding priority bucket
-                _buckets[packet.PacketHeader.Priority - 1].Enqueue(packet); // O(logM) [because priority queue used min-heap]
+                // insert the packet into the buffer memory
+                //
+                LoadIntoMemory(packet);
 
-                // insert to recipients dict
-                AddToRecipients(packet);
-
-                // increment total count
-                Interlocked.Increment(ref _TOTAL_PACKETS);
+                // write to the database
+                _db.InsertIntoPendingMessages(
+                    message_id: packet.PacketHeader.MsgID,
+                    priority: packet.PacketHeader.Priority,
+                    ttl: packet.PacketHeader.TTL,
+                    created_ms: _sysClock.GetTime(),
+                    copies_transferred: 0, // NOTE: TEMPORARILY 0 MAGIC NUM UNTIL DECIDED HOW TO GET VALUE
+                    raw_packet: _serializer.Serialize(packet)
+                );
             }
             // NOTE: if the packet already exists in the queue it is dropped ...
         }
@@ -136,16 +152,28 @@ namespace TacMesh.Core.assets.node.packet.buffer
             {
                 // remove oldest packet from the lowest priority
                 //
-                if (!_buckets[i].Empty() && _buckets[i].TryDequeue(out DataPacket? packet))
-                {
-                    // remove same message from dictionary 
-                    TryRemoveFromRecipients(packet!);
-
-                    // decrement total count
-                    Interlocked.Decrement(ref _TOTAL_PACKETS);
+                if (RemovePacket(_buckets[i]) != null)
                     break;
-                }
             }
+        }
+
+        /// <summary>
+        /// Load method to simply load a datapacket into the buffer wihtout
+        /// touching the database.
+        /// Note: Also used to load pending messages into memory
+        /// on startup without causing an infinite loop.
+        /// </summary>
+        /// <param name="packet">The packet to load into the buffer memory</param>
+        public void LoadIntoMemory(DataPacket packet)
+        {
+            // insert the packet to the corrisponding priority bucket
+            _buckets[packet.PacketHeader.Priority - 1].Enqueue(packet); // O(logM) [because priority queue used min-heap]
+
+            // insert to recipients dict
+            AddToRecipients(packet);
+
+            // increment total count
+            Interlocked.Increment(ref _TOTAL_PACKETS);            
         }
 
 
@@ -209,13 +237,15 @@ namespace TacMesh.Core.assets.node.packet.buffer
         /// <param name="recipientMessages">the recipient's messages in the buffer</param>
         /// <returns>The queued messages of the specific recipient or null if does not exist.</returns>
         public bool GetRecipientMessages(string recipientId, out Queue<DataPacket>? recipientMessages)
-        {
+        {            
+            bool result = false; // final removal result
+
             lock (_dictKey)
             {
                 // TryGetValue() returns true if the dictionary contains an
                 // element with the specified key, or false otherwise
                 //
-                bool result = _messagesByRecipient.TryGetValue(recipientId, out PriorityQueue<DataPacket, int>? messages);
+                result = _messagesByRecipient.TryGetValue(recipientId, out PriorityQueue<DataPacket, int>? messages);
                 recipientMessages = new Queue<DataPacket>();
 
                 // pull all messages of the specific recipient
@@ -235,11 +265,16 @@ namespace TacMesh.Core.assets.node.packet.buffer
                     Interlocked.Decrement(ref _TOTAL_PACKETS);
                 }
                 // remove the kvp of the recipient messages dictionary
-                if (messages?.Count == 0) _messagesByRecipient.Remove(recipientId);
+                if (messages?.Count == 0) _messagesByRecipient.Remove(recipientId);                
+            }
 
-                // return the result of the removal
-                return result;
-            }            
+            // remove all of the selected recipient's messages from the database
+            //
+            foreach (DataPacket packet in recipientMessages!)
+                _db.DeletePendingMessage(packet.PacketHeader.MsgID);
+
+            // return the result of the removal
+            return result;
         }
 
 
@@ -253,18 +288,10 @@ namespace TacMesh.Core.assets.node.packet.buffer
         {
             for (int i = _buckets.Length - 1; i >= 0; i--)
             {
-                if (!_buckets[i].Empty())
-                {
-                    if (_buckets[i].TryDequeue(out DataPacket? packet))
-                    {
-                        // remove same message from dictionary 
-                        TryRemoveFromRecipients(packet!);
+                DataPacket? removedPacket = RemovePacket(_buckets[i]);
 
-                        // decrement total count
-                        Interlocked.Decrement(ref _TOTAL_PACKETS);
-                        return packet;
-                    }                    
-                }
+                if (removedPacket != null)
+                    return removedPacket;
             }
             return null;
         }
@@ -277,9 +304,37 @@ namespace TacMesh.Core.assets.node.packet.buffer
         {
             for (int i = _buckets.Length - 1; i >= 0; i--)
             {
-                if (!_buckets[i].Empty() && _buckets[i].TryPeek(out DataPacket? packet)) {
+                if (_buckets[i].TryPeek(out DataPacket? packet)) {
                     return packet;
                 }
+            }
+            return null;
+        }
+
+
+        // --- Single Remove method ---
+
+        /// <summary>
+        /// Single source of truth removal, eliminates code duplication.
+        /// removes the top packet from the provided priority bucket, the 
+        /// recipient messages dictioanry and decrements the total packets count.
+        /// </summary>
+        /// <param name="bucket">The bucket from which to dequeue the packet</param>
+        /// <returns>The removed packet if successfuly removed, otherwise null</returns>
+        private DataPacket? RemovePacket(PriorityBucket bucket)
+        {
+            if (bucket.TryDequeue(out DataPacket? packet))
+            {
+                // remove same message from dictionary 
+                TryRemoveFromRecipients(packet!);
+
+                // decrement total count
+                Interlocked.Decrement(ref _TOTAL_PACKETS);
+
+                // delete from database
+                _db.DeletePendingMessage(packet!.PacketHeader.MsgID);
+
+                return packet;
             }
             return null;
         }
@@ -296,7 +351,7 @@ namespace TacMesh.Core.assets.node.packet.buffer
                 PriorityBucket currBucket = _buckets[i];
 
                 // remove expired packets
-                while (!currBucket.Empty() && currBucket.TryPeekExpiration(out DateTime expirationTime))
+                while (currBucket.TryPeekExpiration(out DateTime expirationTime))
                 {
                     // compare between current time and packet's TTL timestamp
                     DateTime currentTime = _sysClock.GetTime();
@@ -308,18 +363,7 @@ namespace TacMesh.Core.assets.node.packet.buffer
                     //
                     if (time_diff >= 0)
                     {
-                        // remove if packet expired
-                        if (currBucket.TryDequeue(out DataPacket? expiredPacket))
-                        {
-                            // remove same message from dictionary 
-                            TryRemoveFromRecipients(expiredPacket!);
-
-                            // decrement total count
-                            Interlocked.Decrement(ref _TOTAL_PACKETS);
-                        }
-                        else
-                            // continue to next packet if dequeue failed, meaning the packet was already removed
-                            continue;
+                        RemovePacket(currBucket);                         
                     }
                     // as soon as there isn't an expired packet, all other packets in
                     // that queue won't be expired because they are ordered by oldest
