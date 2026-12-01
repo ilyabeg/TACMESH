@@ -164,10 +164,11 @@ namespace TacMesh.Core.assets.node.packet.buffer
         /// on startup without causing an infinite loop.
         /// </summary>
         /// <param name="packet">The packet to load into the buffer memory</param>
-        public void LoadIntoMemory(DataPacket packet)
+        /// <param name="expirationTime">The expiration time for the packet</param>
+        public void LoadIntoMemory(DataPacket packet, DateTime? expirationTime = null)
         {
             // insert the packet to the corrisponding priority bucket
-            _buckets[packet.PacketHeader.Priority - 1].Enqueue(packet); // O(logM) [because priority queue used min-heap]
+            _buckets[packet.PacketHeader.Priority - 1].Enqueue(packet, expirationTime); // O(logM) [because priority queue used min-heap]
 
             // insert to recipients dict
             AddToRecipients(packet);

@@ -126,13 +126,15 @@ namespace TacMesh.Core.assets.node.packet.buffer
         /// Enqueues a packet element to the Priority bucket queue
         /// </summary>
         /// <param name="packet"></param>
-        public void Enqueue(DataPacket packet)
+        /// <param name="expirationTime">The expiration time for the packet</param>
+        public void Enqueue(DataPacket packet, DateTime? expirationTime = null)
         {
             lock (_bucketLock)
             {
-                // calculate the packet expiration time by adding the TTL to the current time
+                // use the provided epiration time (if provided) or calculate the
+                // packet expiration time by adding the TTL to the current time
                 //
-                DateTime packetExpirationTime = _sysClock.GetTime().AddMilliseconds(packet.PacketHeader.TTL);
+                DateTime packetExpirationTime = expirationTime ?? _sysClock.GetTime().AddMilliseconds(packet.PacketHeader.TTL);
                 BucketRecord newRecord = new BucketRecord(packet, packetExpirationTime);
 
                 // add the new record for the packet and to the hashset

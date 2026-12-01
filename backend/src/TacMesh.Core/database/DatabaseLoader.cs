@@ -70,7 +70,7 @@ namespace TacMesh.Core.database
                     //                
                     DataPacket packet = _packetSerializer.Deserialize(pendingMsg.Raw_packet);
 
-                    _packetBuffer.LoadIntoMemory(packet); // load packet into the buffer memory
+                    _packetBuffer.LoadIntoMemory(packet, expirationTime); // load packet into the buffer memory
                 }
                 else
                 {
