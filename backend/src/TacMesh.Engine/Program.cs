@@ -104,7 +104,7 @@ namespace TacMesh.Engine
 
                 // Packet Buffer, Packet Sender
                 PacketBuffer packetBuffer = new PacketBuffer(systemClock, packetSerializer, nodeDatabase);
-                PacketSender packetSender = new PacketSender(packetSerializer, neighborTable, simTransport);
+                PacketSender packetSender = new PacketSender(packetSerializer, neighborTable, simTransport, systemClock, nodeDatabase);
 
                 // Routing Exchange Handlers
                 ProphetExchangeHandler prophetExchangeHandler = new ProphetExchangeHandler(prophetSerializer, packetBuffer, packetSender, lamportClock, senderCounter, nodeInfo.NodeId);

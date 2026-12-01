@@ -225,6 +225,32 @@ namespace TacMesh.Core.database
         }
 
         /// <summary>
+        /// Increments the copies transferred count for a specific pending message if it exists.
+        /// If the message does not exist, safely changes 0 rows.
+        /// </summary>
+        /// <param name="message_id">The message ID for which to increment copies transferred</param>
+        public void IncCopiesTransferred(Guid message_id)
+        {
+            if (message_id == Guid.Empty)
+                throw new ArgumentException(message: "[NodeDatabase] message_id must not be empty!");
+
+            // build the update command query
+            //
+            string query = """
+                update pending_messages
+                set copies_transferred = copies_transferred + 1
+                where message_id = @message_id
+            """;
+
+            // execute the query with the provided params
+            //
+            ExecuteQuery(query, (parameters) =>
+            {
+                parameters.Add(parameterName: "@message_id", SqliteType.Blob).Value = message_id.ToByteArray();
+            });
+        }
+
+        /// <summary>
         /// Pending Message deleter. deletes a row from the pending messages tables
         /// based on the provided message id.
         /// </summary>
