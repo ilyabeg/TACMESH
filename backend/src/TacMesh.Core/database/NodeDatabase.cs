@@ -9,6 +9,8 @@ namespace TacMesh.Core.database
     /// </summary>
     public class NodeDatabase
     {
+        public const int DEFAULT_COPIES_TRANSFERRED = 0; // default copies transferred value for new pending messages
+
         private readonly string _nodeId; // the source node's identifier
         private readonly string _dbDirectory; // the directory for the node databases
         private readonly string _dbFile; // the node db file

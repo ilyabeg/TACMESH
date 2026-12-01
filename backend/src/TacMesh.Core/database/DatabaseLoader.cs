@@ -89,7 +89,7 @@ namespace TacMesh.Core.database
                 // re-create node's location object and add to the topology
                 //
                 Location nodeLocation = new Location(locationRecord.Location_x, locationRecord.Location_y);
-                _networkTopology.UpdateNodeLocation(locationRecord.Source_id, nodeLocation);
+                _networkTopology.LoadLocation(locationRecord.Source_id, nodeLocation);
             }
         }
     }

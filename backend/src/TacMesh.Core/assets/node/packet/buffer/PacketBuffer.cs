@@ -130,7 +130,7 @@ namespace TacMesh.Core.assets.node.packet.buffer
                     priority: packet.PacketHeader.Priority,
                     ttl: packet.PacketHeader.TTL,
                     created_ms: _sysClock.GetTime(),
-                    copies_transferred: 0, // NOTE: TEMPORARILY 0 MAGIC NUM UNTIL DECIDED HOW TO GET VALUE
+                    copies_transferred: NodeDatabase.DEFAULT_COPIES_TRANSFERRED,
                     raw_packet: _serializer.Serialize(packet)
                 );
             }

@@ -1,5 +1,6 @@
 ﻿using System.Collections.Concurrent;
 using System.Text;
+using TacMesh.Core.database;
 using TacMesh.Core.utils.design;
 
 namespace TacMesh.Core.assets.graph
@@ -29,10 +30,12 @@ namespace TacMesh.Core.assets.graph
         // for every node and it's location in the graph
         // 
         public ConcurrentDictionary<string, NodeState> State { get; private set; }
+        private readonly NodeDatabase _db;
 
         // constructor
-        public NetworkTopology()
+        public NetworkTopology(NodeDatabase nodeDatabase)
         {
+            _db = nodeDatabase;
             State = new ConcurrentDictionary<string, NodeState>();
         }
 
@@ -59,18 +62,35 @@ namespace TacMesh.Core.assets.graph
         /// <param name="newLocation">The node's location</param>
         public void UpdateNodeLocation(string nodeId, Location newLocation)
         {
+            // update the database if loading the location into memory succeded
+            // (NOTE: TMPORARILY MISSING DIGITAL SIGNATURE UNTIL IMPLEMENTED)
+            //
+            if (LoadLocation(nodeId, newLocation))
+                _db.AddOrUpdateLocations(nodeId, [0], newLocation.X, newLocation.Y);
+
+            //PrintTopology(); // print out topology when updated
+        }
+
+        /// <summary>
+        /// Node location loader used to load node locations into the node's 
+        /// topology memory without touching the database to prevent infinite loops
+        /// </summary>
+        /// <param name="nodeId">The node's identifier</param>
+        /// <param name="location">The node's location</param>
+        /// <returns>True if location updated, false otherwise</returns>
+        public bool LoadLocation(string nodeId, Location location)
+        {
             // ignore state updates with the same exact location
             //
-            if (State.TryGetValue(nodeId, out NodeState? currState) && currState.Location.Equals(newLocation))
-                return;
+            if (State.TryGetValue(nodeId, out NodeState? currState) && currState.Location.Equals(location))
+                return false;
 
             // if neighbor does not exist, create new record of his topology.
             // else, set new state but keep previous link state in tact
             //
-            NodeState newNodeState = new NodeState(new List<string>(), newLocation);
-            State.AddOrUpdate(nodeId, newNodeState, (key, prevState) => new NodeState(prevState.LinkState, newLocation));
-
-            //PrintTopology(); // print out topology when updated
+            NodeState newNodeState = new NodeState(new List<string>(), location);
+            State.AddOrUpdate(nodeId, newNodeState, (key, prevState) => new NodeState(prevState.LinkState, location));
+            return true;
         }
 
         /// <summary>

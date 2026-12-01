@@ -116,7 +116,7 @@ namespace TacMesh.Engine
 
                 // Topology Filter & Network Topology
                 TopologyFilter topologyFilter = new TopologyFilter(nodeConfigs);
-                NetworkTopology networkTopology = new NetworkTopology();
+                NetworkTopology networkTopology = new NetworkTopology(nodeDatabase);
 
                 // Packet Validator, Packet Dispatcher, Packet Processor
                 PacketValidator packetValidator = new PacketValidator(lamportClock);
