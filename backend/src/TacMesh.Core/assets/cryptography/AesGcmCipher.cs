@@ -10,8 +10,8 @@ namespace TacMesh.Core.assets.cryptography
     public class AesGcmCipher : IAuthenticatedCipher
     {
         // constants
-        private static readonly int TagSize = AesGcm.TagByteSizes.MaxSize; // 16 bytes tag
-        private static readonly int NonceSize = AesGcm.NonceByteSizes.MaxSize; // 12 bytes nonce
+        public static readonly int TagSize = AesGcm.TagByteSizes.MaxSize; // 16 bytes tag
+        public static readonly int NonceSize = AesGcm.NonceByteSizes.MaxSize; // 12 bytes nonce
 
         /// <summary>
         /// Encryption function to encrypt the plaintext using AES-GCM with
@@ -43,7 +43,7 @@ namespace TacMesh.Core.assets.cryptography
             //
             aes.Encrypt(nonce, plaintext, ciphertext, tag, associatedData);
 
-            return new AuthenticatedEncryption(nonce, ciphertext, tag, associatedData);
+            return new AuthenticatedEncryption(nonce, ciphertext, tag);
         }
 
         /// <summary>
@@ -52,8 +52,9 @@ namespace TacMesh.Core.assets.cryptography
         /// </summary>
         /// <param name="encryption">Authenticated Encryption object reference containing the encryption data</param>
         /// <param name="key">The provided key to decrypt the encryption with</param>
+        /// <param name="associatedData">Optional additional information data</param>
         /// <returns>The decrypted plain text</returns>
-        public byte[] Decrypt(AuthenticatedEncryption encryption, byte[] key)
+        public byte[] Decrypt(AuthenticatedEncryption encryption, byte[] key, byte[]? associatedData = null)
         {
             // create byte arrays to hold the plaintext
             //
@@ -65,7 +66,7 @@ namespace TacMesh.Core.assets.cryptography
 
             // decrypt encryption
             //
-            aes.Decrypt(encryption.Nonce, encryption.Ciphertext, encryption.AuthTag, plaintext, encryption.AAD);
+            aes.Decrypt(encryption.Nonce, encryption.Ciphertext, encryption.AuthTag, plaintext, associatedData);
 
             return plaintext;
         }

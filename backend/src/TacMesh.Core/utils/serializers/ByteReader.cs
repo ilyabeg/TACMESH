@@ -24,7 +24,7 @@ namespace TacMesh.Core.utils.serializers
             _byteMemory = buffer;
         }
 
-        // --- Write Overloads ---
+        // --- Read Overloads ---
         public byte ReadByte()
         {
             // use Span to not create new memory and to read the data from the Memory object.
@@ -34,6 +34,16 @@ namespace TacMesh.Core.utils.serializers
             _byteMemory = _byteMemory.Slice(ByteCount._1byte);
 
             return field;
+        }
+        
+        public byte[] Read(int lengthBytes)
+        {
+            // reads the provided length bytes from the memory
+            //
+            byte[] bytes = _byteMemory.Slice(start: 0, length: lengthBytes).ToArray();
+            
+            _byteMemory = _byteMemory.Slice(lengthBytes); // slice the memory off
+            return bytes;
         }
 
         public int ReadInt()

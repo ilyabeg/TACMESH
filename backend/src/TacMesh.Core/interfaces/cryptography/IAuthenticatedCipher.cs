@@ -6,6 +6,6 @@
     public interface IAuthenticatedCipher
     {
         AuthenticatedEncryption Encrypt(byte[] plaintext, byte[] key, byte[]? associatedData = null);
-        byte[] Decrypt(AuthenticatedEncryption encryption, byte[] key);
+        byte[] Decrypt(AuthenticatedEncryption encryption, byte[] key, byte[]? associatedData = null);
     }
 }
