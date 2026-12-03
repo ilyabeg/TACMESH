@@ -1,4 +1,6 @@
-﻿using TacMesh.Core.interfaces.cryptography;
+﻿using System.Security.Cryptography;
+using System.Text;
+using TacMesh.Core.interfaces.cryptography;
 
 namespace TacMesh.Core.assets.cryptography
 {
@@ -12,6 +14,17 @@ namespace TacMesh.Core.assets.cryptography
         private readonly IKeyExchanger _keyExchanger;
         private readonly IKeyDerivation _keyDerivation;
 
+        /// <summary>
+        /// Constant info bytes used for the key derivation info
+        /// </summary>
+        private static readonly byte[] InfoBytes = Encoding.UTF8.GetBytes("TacMesh-HKDF-AES-Key-V1");
+
+        /// <summary>
+        /// Standard salt size should be as the the output length of 
+        /// the hash function. using SHA-256, output size = 32 bytes
+        /// </summary>
+        private const int SaltSize = 32; // bytes (256 bits)
+
         // constructor
         public KeyProvider(IKeyExchanger keyExchanger, IKeyDerivation keyDerivation)
         {
@@ -21,9 +34,42 @@ namespace TacMesh.Core.assets.cryptography
 
         // --- interface methods ---
 
-        public byte[] ProvideKey()
+        /// <summary>
+        /// Provides an encryption key ready to be used, based on the provided
+        /// private and public keys pair.
+        /// </summary>
+        /// <param name="privateKey">The node's local private key</param>
+        /// <param name="remoteKey">The peer's remote public key</param>
+        /// <param name="outputLength">The encryption key requested output size</param>
+        /// <returns>The output key material with the salt which was used to create it</returns>
+        public KeyProviderOutput ProvideKey(byte[] privateKey, byte[] remoteKey, int outputLength)
         {
-            throw new NotImplementedException();
+            // perform ECDH on the node's private key and the 
+            // peer's remote public key
+            //
+            byte[] keyMaterial = _keyExchanger.ExchangeKeys(privateKey, remoteKey);
+            try
+            {               
+                // generate a pseudo random byte array salt for this
+                // specific message key.
+                //
+                byte[] salt = RandomNumberGenerator.GetBytes(SaltSize);
+
+                // derive an output key from HKDF on the key material
+                //
+                byte[] outputKey = _keyDerivation.DeriveKey(keyMaterial, outputLength, salt, InfoBytes);
+
+                return new KeyProviderOutput(outputKey, salt);
+            }
+            finally
+            {
+                // clear the diffie hellman key data from memory
+                // NOTE: using CryptographicOperations.ZeroMemory to
+                // ensure compiler doesn't skip this line because of
+                // Data Store Elimination
+                //
+                CryptographicOperations.ZeroMemory(keyMaterial);
+            }
         }
     }
 }
