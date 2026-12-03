@@ -66,7 +66,7 @@ namespace TacMesh.Core.assets.cryptography
                 // clear the diffie hellman key data from memory
                 // NOTE: using CryptographicOperations.ZeroMemory to
                 // ensure compiler doesn't skip this line because of
-                // Data Store Elimination
+                // Dead Store Elimination
                 //
                 CryptographicOperations.ZeroMemory(keyMaterial);
             }

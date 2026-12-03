@@ -9,14 +9,14 @@ namespace TacMesh.Core.assets.cryptography
     {
         // dependencies
         private readonly IKeyProvider _keyProvider;
-        private readonly ICipher _cipher;
+        private readonly IAuthenticatedCipher _cipher;
         private readonly IDigitalSigner _digitalSigner;
 
         // constant encryption key size in bytes
         public const int EncryptionKeySize = 32; // 256 bits
 
         // constructor
-        public Crypto(IKeyProvider keyProvider, ICipher cipher, IDigitalSigner digitalSigner)
+        public Crypto(IKeyProvider keyProvider, IAuthenticatedCipher cipher, IDigitalSigner digitalSigner)
         {
             _keyProvider = keyProvider;
             _cipher = cipher;
