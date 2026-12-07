@@ -75,10 +75,24 @@ namespace TacMesh.Core.models
                 // temp test
                 //Console.WriteLine($"[VRadio Model] {_nodeId} Received: {signal}\n");
 
-                if (SimBeaconEmitter.TryParseBeacon(signal, out string senderID, out IPEndPoint endPoint, out Location nodeLocation))
+                if (SimBeaconEmitter.TryParseBeacon(signal, out string? senderID, out IPEndPoint? receivedEndPoint, out Location? nodeLocation))
                 {
+                    foreach (KeyValuePair<IPEndPoint, EngineRecord> kvp in _engine_locations)
+                    {
+                        // pull the saved data of the sender node
+                        //
+                        string savedId = kvp.Value.NodeId;
+                        IPEndPoint savedEndPoint = kvp.Key;
+
+                        // if the saved node's endpoint doesn't match the new one
+                        // remove the old stale state
+                        //
+                        if (savedId == senderID && !savedEndPoint.Equals(receivedEndPoint))
+                            _engine_locations.TryRemove(savedEndPoint, out _);
+                    }
+
                     // add node's address and location
-                    _engine_locations[endPoint!] = new EngineRecord(senderID, nodeLocation);
+                    _engine_locations[receivedEndPoint!] = new EngineRecord(senderID!, nodeLocation!);
                 }
             }
             catch (Exception ex)
@@ -96,8 +110,8 @@ namespace TacMesh.Core.models
             Dictionary<string, IPEndPoint> peers = new Dictionary<string, IPEndPoint>();
 
             // create a dict of the peers by their id
-            foreach (IPEndPoint nodeAddress in _engine_locations.Keys)
-                peers.TryAdd(_engine_locations[nodeAddress].NodeId, nodeAddress);
+            foreach (KeyValuePair<IPEndPoint, EngineRecord> kvp in _engine_locations)
+                peers.TryAdd(kvp.Value.NodeId, kvp.Key);
             return peers;
         }
 
@@ -109,16 +123,22 @@ namespace TacMesh.Core.models
         /// <returns>True if a connection is valid. False otherwise.</returns>
         public async Task<bool> TestConnection(IPEndPoint source, IPEndPoint destination)
         {
+            // check if exists
+            //
+            if (!_engine_locations.TryGetValue(source, out EngineRecord? srcEngine) || 
+                !_engine_locations.TryGetValue(destination, out EngineRecord? dstEngine)) 
+                return false; 
+
             // pull id's
-            string srcId = _engine_locations[source].NodeId;
-            string dstId = _engine_locations[destination].NodeId;
+            string srcId = srcEngine.NodeId;
+            string dstId = dstEngine.NodeId;
 
             // combine id's to make dependend seed for the randoms
             string combinedId = srcId + "-" + dstId;
 
             // get the locations
-            Location srcLocation = _engine_locations[source].CurrentLocation;
-            Location dstLocation = _engine_locations[destination].CurrentLocation;
+            Location srcLocation = srcEngine.CurrentLocation;
+            Location dstLocation = dstEngine.CurrentLocation;
 
             // distance between the points
             double distance = srcLocation.Distance(dstLocation);

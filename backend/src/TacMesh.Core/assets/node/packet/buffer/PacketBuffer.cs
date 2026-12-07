@@ -1,7 +1,6 @@
 ﻿using TacMesh.Core.database;
 using TacMesh.Core.interfaces;
 using TacMesh.Core.interfaces.clock_interfaces;
-using TacMesh.Core.interfaces.serializers;
 using TacMesh.Core.packet;
 
 namespace TacMesh.Core.assets.node.packet.buffer
@@ -385,7 +384,7 @@ namespace TacMesh.Core.assets.node.packet.buffer
                         CheckExpiration();
 
                         // debug test
-                        Console.WriteLine($"[PACKET BUFFER] Total current pending packets: {_TOTAL_PACKETS}.\n");
+                        //Console.WriteLine($"[PACKET BUFFER] Total current pending packets: {_TOTAL_PACKETS}.\n");
 
                         await Task.Delay(_PACKET_EXPIRATION_DELAY);
                     }

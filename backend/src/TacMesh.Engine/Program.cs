@@ -17,7 +17,6 @@ using TacMesh.Core.database;
 using TacMesh.Core.database_related;
 using TacMesh.Core.events.dispatchers;
 using TacMesh.Core.hardware_mode;
-using TacMesh.Core.hardware_mode.communication;
 using TacMesh.Core.interfaces;
 using TacMesh.Core.interfaces.beacon_and_destination;
 using TacMesh.Core.interfaces.clock_interfaces;
@@ -62,6 +61,8 @@ namespace TacMesh.Engine
                 // save node config settings to access the engine's specific node settings anywhere               
                 string configsJson = args[1];
                 NodeConfigs nodeConfigs = JsonSerializer.Deserialize<NodeConfigs>(configsJson)!;
+                
+                string nodeId = nodeInfo.NodeId; // save the node identifier
 
 
                 // --- create all dependencies ---
@@ -71,7 +72,7 @@ namespace TacMesh.Engine
                 int assignedPort = ((IPEndPoint)engine_socket.LocalEndPoint!).Port;
 
                 // Beacon Emitter
-                IBeaconEmitter beaconEmitter = new SimBeaconEmitter(nodeInfo.NodeId, assignedPort, SysConfigs.McastEndPoint);
+                IBeaconEmitter beaconEmitter = new SimBeaconEmitter(nodeId, assignedPort, SysConfigs.McastEndPoint);
 
                 // RadioModel
                 Socket radio_socket = GetRadioSocket();
@@ -93,13 +94,13 @@ namespace TacMesh.Engine
                 IByteSerializer<ConcurrentDictionary<string, double>> prophetSerializer = new ProphetExchangeSerializer();
 
                 // Node Database
-                NodeDatabase nodeDatabase = new NodeDatabase(nodeInfo.NodeId);
+                NodeDatabase nodeDatabase = new NodeDatabase(nodeId);
 
                 // Sender Counter state
-                SenderCounter senderCounter = new SenderCounter();
+                SenderCounter senderCounter = new SenderCounter(nodeDatabase, nodeId);
 
                 // Heartbeater & NeighbourTable
-                HeartBeater heartbeater = new HeartBeater(nodeInfo.NodeId, nodeConfigs, new HeartbeatLogger(), simTransport, radioModel, lamportClock, packetSerializer, senderCounter);
+                HeartBeater heartbeater = new HeartBeater(nodeId, nodeConfigs, new HeartbeatLogger(), simTransport, radioModel, lamportClock, packetSerializer, senderCounter);
                 NeighborTable neighborTable = new NeighborTable(systemClock);
 
                 // Packet Buffer, Packet Sender
@@ -107,12 +108,12 @@ namespace TacMesh.Engine
                 PacketSender packetSender = new PacketSender(packetSerializer, neighborTable, simTransport, systemClock, nodeDatabase);
 
                 // Routing Exchange Handlers
-                ProphetExchangeHandler prophetExchangeHandler = new ProphetExchangeHandler(prophetSerializer, packetBuffer, packetSender, lamportClock, senderCounter, nodeInfo.NodeId);
-                EpidemicExchangeHandler epidemicExchangeHandler = new EpidemicExchangeHandler(packetBuffer, packetSender, lamportClock, senderCounter, nodeInfo.NodeId);
+                ProphetExchangeHandler prophetExchangeHandler = new ProphetExchangeHandler(prophetSerializer, packetBuffer, packetSender, lamportClock, senderCounter, nodeId);
+                EpidemicExchangeHandler epidemicExchangeHandler = new EpidemicExchangeHandler(packetBuffer, packetSender, lamportClock, senderCounter, nodeId);
 
                 // Routing Algorithm
                 //IRouting routing = new EpidemicRouting(neighborTable, epidemicExchangeHandler);
-                IRouting routing = new ProphetRouting(nodeInfo.NodeId, packetBuffer, packetSender, neighborTable, prophetExchangeHandler);
+                IRouting routing = new ProphetRouting(nodeId, packetBuffer, packetSender, neighborTable, prophetExchangeHandler);
 
                 // Topology Filter & Network Topology
                 TopologyFilter topologyFilter = new TopologyFilter(nodeConfigs);
@@ -121,17 +122,17 @@ namespace TacMesh.Engine
                 // Packet Validator, Packet Dispatcher, Packet Processor
                 PacketValidator packetValidator = new PacketValidator(lamportClock);
                 PacketDispatcher packetDispatcher = new PacketDispatcher(routing, packetSender, packetBuffer);
-                PacketProcessor packetProcessor = new PacketProcessor(packetSerializer, linkStateSerializer, topologyFilter, heartbeater, neighborTable, packetValidator, packetDispatcher, packetSender, networkTopology, routing, nodeInfo.NodeId);
+                PacketProcessor packetProcessor = new PacketProcessor(packetSerializer, linkStateSerializer, topologyFilter, heartbeater, neighborTable, packetValidator, packetDispatcher, packetSender, networkTopology, routing, nodeId);
 
                 // Link State Dispatcher
-                LinkStateDispatcher linkStateDispatcher = new LinkStateDispatcher(nodeInfo.NodeId, nodeConfigs, packetSender, neighborTable, lamportClock, senderCounter, linkStateSerializer, networkTopology);
+                LinkStateDispatcher linkStateDispatcher = new LinkStateDispatcher(nodeId, nodeConfigs, packetSender, neighborTable, lamportClock, senderCounter, linkStateSerializer, networkTopology);
 
                 // Input Listener
-                //IInputListener inputControl = new LauncherControl(nodeInfo.NodeId, nodeConfigs, beaconEmitter);
-                IInputListener inputControl = new UserControl(packetDispatcher, nodeConfigs, beaconEmitter, lamportClock, senderCounter);
+                IInputListener inputControl = new LauncherControl(nodeId, nodeConfigs, beaconEmitter);
+                //IInputListener inputControl = new UserControl(packetDispatcher, nodeConfigs, beaconEmitter, lamportClock, senderCounter);
 
                 // Load Database into memory
-                DatabaseLoader databaseLoader = new DatabaseLoader(nodeDatabase, packetSerializer, systemClock, packetBuffer, networkTopology);
+                DatabaseLoader databaseLoader = new DatabaseLoader(nodeDatabase, nodeId, packetSerializer, systemClock, packetBuffer, networkTopology, senderCounter);
                 databaseLoader.Load();
 
                 // --- inject all dependencies --- 

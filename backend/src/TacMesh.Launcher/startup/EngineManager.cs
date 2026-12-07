@@ -71,15 +71,35 @@ namespace TacMesh.Launcher.startup
                 }
             }
 
-            // make the engines emit the beacon only after starting up all of the processes
-            foreach (string engine in _engines.Keys)
-                WriteToInputStream(engine, "EMIT_INITIATION_BEACON");
+            // make the engines emit the beacon only after
+            // starting up all of the processes
+            //
+            EmitInitBeacon();
+        }
+       
+        // Emits the initiation becaon to all beac
+        private void EmitInitBeacon()
+        {
+            foreach (KeyValuePair<string, Process> kvp in _engines)
+            {
+                try
+                {
+                    // pull process instance
+                    Process engineProcess = kvp.Value;
+                    string engineId = kvp.Key;
+
+                    if (!engineProcess.HasExited)
+                        WriteToInputStream(engineId, "EMIT_INITIATION_BEACON");
+                }
+                catch { // continue to next engine if exception caught
+                }               
+            }
         }
 
         // each EchoOutput gets spesific engineId by the engine attatching this handler with their id on creation
         private void OnStdOutReceived(string engineId, object sender, DataReceivedEventArgs e)
         {            
-            string output = e.Data;
+            string? output = e.Data;
             if (output == null) return;
            
             // parse output if possible
@@ -217,6 +237,9 @@ namespace TacMesh.Launcher.startup
 
                 // freeze more engine creations until semaphore is by the new engine
                 _semaphore.WaitOne();
+
+                // init beacon to all engines
+                EmitInitBeacon();
 
                 // notify the ui that the agent is back online after he released the semaphore
                 StdOut(IOMessageType.EngineUp, _nodeRecords[engineId]);
