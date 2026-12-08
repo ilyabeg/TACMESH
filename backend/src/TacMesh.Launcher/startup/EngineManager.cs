@@ -91,8 +91,7 @@ namespace TacMesh.Launcher.startup
                     if (!engineProcess.HasExited)
                         WriteToInputStream(engineId, "EMIT_INITIATION_BEACON");
                 }
-                catch { // continue to next engine if exception caught
-                }               
+                catch {} // continue to next engine if exception caught                               
             }
         }
 

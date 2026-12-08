@@ -12,6 +12,6 @@
     /// </summary>
     public interface IKeyProvider
     {
-        KeyProviderOutput ProvideKey(byte[] privateKey, byte[] remoteKey, int outputLength);
+        KeyProviderOutput ProvideKey(byte[] privateKey, byte[] remoteKey, int outputLength, byte[]? salt = null);
     }
 }

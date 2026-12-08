@@ -40,25 +40,27 @@ namespace TacMesh.Core.assets.cryptography
         /// </summary>
         /// <param name="privateKey">The node's local private key</param>
         /// <param name="remoteKey">The peer's remote public key</param>
-        /// <param name="outputLength">The encryption key requested output size</param>
+        /// <param name="outputLength">The key's requested output length in bytes</param>
+        /// <param name="salt">Optional salt param used to provide the same key used with 
+        /// the exact salt, if unprovided the output key material will be a completely new
+        /// generated key with a random generated salt.</param>
         /// <returns>The output key material with the salt which was used to create it</returns>
-        public KeyProviderOutput ProvideKey(byte[] privateKey, byte[] remoteKey, int outputLength)
+        public KeyProviderOutput ProvideKey(byte[] privateKey, byte[] remoteKey, int outputLength, byte[]? salt = null)
         {
             // perform ECDH on the node's private key and the 
             // peer's remote public key
             //
             byte[] keyMaterial = _keyExchanger.ExchangeKeys(privateKey, remoteKey);
             try
-            {               
+            {
                 // generate a pseudo random byte array salt for this
-                // specific message key.
+                // specific message key, if the provided salt is null
                 //
-                byte[] salt = RandomNumberGenerator.GetBytes(SaltSize);
+                salt = salt ?? RandomNumberGenerator.GetBytes(SaltSize);
 
                 // derive an output key from HKDF on the key material
                 //
                 byte[] outputKey = _keyDerivation.DeriveKey(keyMaterial, outputLength, salt, InfoBytes);
-
                 return new KeyProviderOutput(outputKey, salt);
             }
             finally
