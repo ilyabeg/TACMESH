@@ -1,4 +1,4 @@
-﻿namespace TacMesh.Core.interfaces.data_interfaces
+﻿namespace TacMesh.Core.interfaces.database
 {
     // Generic Logger Interface in case I build other types of loggers in the future
 
