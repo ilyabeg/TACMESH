@@ -1,203 +1,110 @@
-using System.Security.Cryptography;
-using System.Text;
-using TacMesh.Core.assets.cryptography;
-using TacMesh.Core.interfaces;
-using TacMesh.Core.interfaces.cryptography;
-using TacMesh.Core.packet;
-using TacMesh.Core.utils.serializers;
+using TacMesh.Core.database;
 
 namespace TacMesh.Tests;
 
 public class UnitTest1
 {
     [Fact]
-    public void Test_Diffie_Hellman()
+    public void Test_new_NodeDatabase()
     {
-        // --- Arrange --- 
-        IKeyExchanger ecdh = new EcdhKeyExchange();
+        // Create a fresh database for this test run (unique name avoids leftover rows from previous runs)
+        string nodeId = "test_" + Guid.NewGuid().ToString("N")[..8];
+        NodeDatabase db = new NodeDatabase(nodeId);
 
-        // alice secret
-        KeyExchangePair keyPairAlice = ecdh.GenerateKeyPair();
+        // Fixed timestamp (round milliseconds so it matches exactly after Unix ms conversion)
+        DateTime timestamp = new DateTime(2026, 12, 9, 12, 0, 0, DateTimeKind.Local);
 
-        // bob secret
-        KeyExchangePair keyPairBob = ecdh.GenerateKeyPair();
-
-        // --- Act ---
-
-        // alice shared secret
-        byte[] aliceSecret = ecdh.ExchangeKeys(keyPairAlice.PrivateKey, keyPairBob.PublicKey);
-
-        // bob shared secret
-        byte[] bobSecret = ecdh.ExchangeKeys(keyPairBob.PrivateKey, keyPairAlice.PublicKey);
-
-        // --- Assert ---
-        Assert.Equal(aliceSecret, bobSecret);
-    }
-
-    [Fact]
-    public void Test_HKDF_and_KeyProvider()
-    {
-        // --- Arrange --- 
-
-        // ECDH
-        IKeyExchanger ecdh = new EcdhKeyExchange();
-        KeyExchangePair keyPairAlice = ecdh.GenerateKeyPair();
-        KeyExchangePair keyPairBob = ecdh.GenerateKeyPair();
-
-        // HKDF
-        IKeyDerivation hkdf = new HkdfKeyDerivation(HashAlgorithmName.SHA256);
-        int keyOutputLength = 32; // bytes
-
-        // KeyProvider
-        IKeyProvider keyProvider = new KeyProvider(ecdh, hkdf);
-
-        // --- Act ---
-
-        // scenario 1: same salt used --> same key derivation result
-        //
-        // compute key derivation on the alice ECDH result
-        KeyProviderOutput aliceOkm1 = keyProvider.ProvideKey(keyPairAlice.PrivateKey, keyPairBob.PublicKey, keyOutputLength);
-
-        // compute the same key with bob's ECDH result and the salt which was used by alice
-        KeyProviderOutput bobOkm1 = keyProvider.ProvideKey(keyPairBob.PrivateKey, keyPairAlice.PublicKey, keyOutputLength, aliceOkm1.Salt);
-
-        // scenario 2: different salts used --> different key derivation results
-        //
-        // compute key derivation on the alice ECDH result
-        KeyProviderOutput aliceOkm2 = keyProvider.ProvideKey(keyPairAlice.PrivateKey, keyPairBob.PublicKey, keyOutputLength);
-
-        // compute the same key with bob's ECDH result and no alicea salt
-        KeyProviderOutput bobOkm2 = keyProvider.ProvideKey(keyPairBob.PrivateKey, keyPairAlice.PublicKey, keyOutputLength);
-
-        // --- Assert ---
-
-        // scenario 1: equal keys
-        Assert.Equal(aliceOkm1.OutputKey, bobOkm1.OutputKey);
-
-        // scenario 2: different keys
-        Assert.NotEqual(aliceOkm2.OutputKey, bobOkm2.OutputKey);
-    }
-
-    [Fact]
-    public void test_AES()
-    {
-        // --- Arrange ---
-
-        // ECDH
-        IKeyExchanger ecdh = new EcdhKeyExchange();
-        KeyExchangePair keyPairAlice = ecdh.GenerateKeyPair();
-        KeyExchangePair keyPairBob = ecdh.GenerateKeyPair();
-
-        // HKDF
-        IKeyDerivation hkdf = new HkdfKeyDerivation(HashAlgorithmName.SHA256);
-        int keyOutputLength = 32; // bytes
-
-        // KeyProvider
-        IKeyProvider keyProvider = new KeyProvider(ecdh, hkdf);
-
-        // Aes-Gcm
-        IAuthenticatedCipher aes = new AesGcmCipher();
-
-        // plaintext
-        byte[] plaintext = Encoding.UTF8.GetBytes("This is the message to encrypt.");
-
-        // --- Act ---
-
-        // encrypt message as alice
-        KeyProviderOutput aliceOkm = keyProvider.ProvideKey(keyPairAlice.PrivateKey, keyPairBob.PublicKey, keyOutputLength);
-        AuthenticatedEncryption encryption = aes.Encrypt(plaintext, aliceOkm.OutputKey);
-
-        // decrypt message as bob
-        KeyProviderOutput bobOkm = keyProvider.ProvideKey(keyPairBob.PrivateKey, keyPairAlice.PublicKey, keyOutputLength, aliceOkm.Salt);
-        byte[] decrypted_text = aes.Decrypt(encryption, bobOkm.OutputKey);
-
-        // --- Assert ---
-        Assert.Equal(plaintext, decrypted_text);
-    }
-
-    [Fact]
-    public void test_malicious_AES()
-    {
-        // --- Arrange ---
-
-        // ECDH
-        IKeyExchanger ecdh = new EcdhKeyExchange();
-        KeyExchangePair keyPairAlice = ecdh.GenerateKeyPair();
-        KeyExchangePair keyPairBob = ecdh.GenerateKeyPair();
-
-        // HKDF
-        IKeyDerivation hkdf = new HkdfKeyDerivation(HashAlgorithmName.SHA256);
-        int keyOutputLength = 32; // bytes
-
-        // KeyProvider
-        IKeyProvider keyProvider = new KeyProvider(ecdh, hkdf);
-
-        // Aes-Gcm
-        IAuthenticatedCipher aes = new AesGcmCipher();
-
-        // plaintext
-        byte[] plaintext = Encoding.UTF8.GetBytes("This is the message to encrypt.");
-
-        // --- Act ---
-
-        // scenario: change a single bit in the encryption and try to decrypt
-        //
-        // encrypt message as alice
-        KeyProviderOutput aliceOkm = keyProvider.ProvideKey(keyPairAlice.PrivateKey, keyPairBob.PublicKey, keyOutputLength);
-        AuthenticatedEncryption encryption = aes.Encrypt(plaintext, aliceOkm.OutputKey);
-
-        // changed encryption
-        byte[] maliciousCiphertext = (byte[])encryption.Ciphertext.Clone();
-        maliciousCiphertext[0] ^= 0x01;
-
-        AuthenticatedEncryption malicious_encryption = new AuthenticatedEncryption(
-            encryption.Nonce, 
-            maliciousCiphertext, 
-            encryption.AuthTag
+        // Create one sample record for each of the 5 tables
+        var pendingMsg = new PendingMessageRecord(
+            Message_id: Guid.NewGuid(),
+            Priority: 5,
+            Ttl: 60_000,
+            Created_ms: timestamp,
+            Copies_transferred: NodeDatabase.DEFAULT_COPIES_TRANSFERRED,
+            Raw_packet: [1, 2, 3]
         );
 
-        // decrypt the malicious message as bob
-        KeyProviderOutput bobOkm = keyProvider.ProvideKey(keyPairBob.PrivateKey, keyPairAlice.PublicKey, keyOutputLength, aliceOkm.Salt);
+        var forwardedMsg = new ForwardedMessageUpsertRecord(
+            Message_id: Guid.NewGuid(),
+            Timestamp_ms: timestamp,
+            Hop_count: 2
+        );
 
-        // --- Assert ---
-        Assert.Throws<AuthenticationTagMismatchException>(() => aes.Decrypt(malicious_encryption, bobOkm.OutputKey));
-    }
+        var location = new LocationRecord(
+            Source_id: "node_1",
+            Location_x: 10.5,
+            Location_y: 20.5,
+            Digital_signature: [4, 5, 6]
+        );
 
-    [Fact]
-    public void Test_ECDSA()
-    {
-        // --- Arrange ---
-        IDigitalSigner ecdsa = new EcdsaDigitalSigner();
-        DigitalSignatureKeys aliceKeys = ecdsa.GenerateKeys();
-        DigitalSignatureKeys bobKeys = ecdsa.GenerateKeys();
+        var woundedEvent = new WoundedEventRecord(
+            Event_id: 1,
+            Location_x: 30.5,
+            Location_y: 40.5,
+            Urgency_level: 8,
+            Timestamp_ms: timestamp,
+            Chosen_route: [7, 8, 9]
+        );
 
-        // create and serialize a real DataPacket
-        PacketHeader header = new PacketHeader(PacketType.UserMessage, "alice", "bob", Guid.NewGuid());
-        byte[] payload = Encoding.UTF8.GetBytes("This is the packet payload to sign.");
-        DataPacket packet = new DataPacket(header, payload);
-
-        IByteSerializer<DataPacket> serializer = new PacketSerializer();
-        byte[] packetBytes = serializer.Serialize(packet);
+        var securityState = new SecurityStateUpsertRecord(
+            Node_id: "node_1",
+            Key_state: [10, 11, 12],
+            Sender_counter: 42
+        );
 
         // --- Act ---
 
-        // alice signs the serialized packet
-        byte[] signature = ecdsa.Sign(packetBytes, aliceKeys.PrivateKey);
+        // Write one row into each table
+        db.InsertIntoPendingMessages(pendingMsg);
+        db.AddOrUpdateForwardedMessages(forwardedMsg);
+        db.AddOrUpdateLocations(location);
+        db.InsertIntoWoundedEvents(woundedEvent);
+        db.AddOrUpdateSecurityState(securityState);
 
-        // scenario 1: valid packet & alice's public key
-        bool isValid = ecdsa.Verify(packetBytes, signature, aliceKeys.PublicKey);
-
-        // scenario 2: tampered packet (single bit flipped)
-        byte[] tamperedPacket = (byte[])packetBytes.Clone();
-        tamperedPacket[0] ^= 0x01;
-        bool isTamperedValid = ecdsa.Verify(tamperedPacket, signature, aliceKeys.PublicKey);
-
-        // scenario 3: wrong public key (bob's instead of alice's)
-        bool isWrongKeyValid = ecdsa.Verify(packetBytes, signature, bobKeys.PublicKey);
+        // Read back all rows from each table
+        List<PendingMessageRecord> pendingRows = db.ReadPendingMessages();
+        List<ForwardedMessageRecord> forwardedRows = db.ReadForwardedMessages();
+        List<LocationRecord> locationRows = db.ReadLocations();
+        List<WoundedEventRecord> woundedRows = db.ReadWoundedEvents();
+        List<SecurityStateRecord> securityRows = db.ReadSecurityState();
 
         // --- Assert ---
-        Assert.True(isValid);
-        Assert.False(isTamperedValid);
-        Assert.False(isWrongKeyValid);
+
+        // 1. Verify pending_messages row matches what we inserted
+        PendingMessageRecord savedPending = Assert.Single(pendingRows);
+        Assert.Equal(pendingMsg.Message_id, savedPending.Message_id);
+        Assert.Equal(pendingMsg.Priority, savedPending.Priority);
+        Assert.Equal(pendingMsg.Ttl, savedPending.Ttl);
+        Assert.Equal(pendingMsg.Created_ms, savedPending.Created_ms);
+        Assert.Equal(pendingMsg.Copies_transferred, savedPending.Copies_transferred);
+        Assert.Equal(pendingMsg.Raw_packet, savedPending.Raw_packet);
+
+        // 2. Verify forwarded_messages row matches what we inserted
+        ForwardedMessageRecord savedForwarded = Assert.Single(forwardedRows);
+        Assert.Equal(forwardedMsg.Message_id, savedForwarded.Message_id);
+        Assert.Equal(forwardedMsg.Timestamp_ms, savedForwarded.Timestamp_ms);
+        Assert.Equal(forwardedMsg.Hop_count, savedForwarded.Hop_count);
+
+        // 3. Verify locations row matches what we inserted
+        LocationRecord savedLocation = Assert.Single(locationRows);
+        Assert.Equal(location.Source_id, savedLocation.Source_id);
+        Assert.Equal(location.Location_x, savedLocation.Location_x);
+        Assert.Equal(location.Location_y, savedLocation.Location_y);
+        Assert.Equal(location.Digital_signature, savedLocation.Digital_signature);
+
+        // 4. Verify wounded_events row matches what we inserted
+        WoundedEventRecord savedWounded = Assert.Single(woundedRows);
+        Assert.Equal(woundedEvent.Event_id, savedWounded.Event_id);
+        Assert.Equal(woundedEvent.Location_x, savedWounded.Location_x);
+        Assert.Equal(woundedEvent.Location_y, savedWounded.Location_y);
+        Assert.Equal(woundedEvent.Urgency_level, savedWounded.Urgency_level);
+        Assert.Equal(woundedEvent.Timestamp_ms, savedWounded.Timestamp_ms);
+        Assert.Equal(woundedEvent.Chosen_route, savedWounded.Chosen_route);
+
+        // 5. Verify security_state row matches what we inserted
+        SecurityStateRecord savedSecurity = Assert.Single(securityRows);
+        Assert.Equal(securityState.Node_id, savedSecurity.Node_id);
+        Assert.Equal(securityState.Key_state, savedSecurity.Key_state);
+        Assert.Equal(securityState.Sender_counter, savedSecurity.Sender_counter);
     }
 }

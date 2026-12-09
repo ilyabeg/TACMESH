@@ -41,7 +41,7 @@ namespace TacMesh.Core.assets.node.packet
 
                 // update database and return counter
                 //
-                _db.AddOrUpdateSecurityState(_nodeId, sender_counter: _COUNTER);
+                _db.AddOrUpdateSecurityState(new SecurityStateUpsertRecord(_nodeId, Sender_counter: _COUNTER));
                 return _COUNTER;
             }
         }

@@ -66,7 +66,7 @@ namespace TacMesh.Core.assets.graph
             // (NOTE: TMPORARILY MISSING DIGITAL SIGNATURE UNTIL IMPLEMENTED)
             //
             if (LoadLocation(nodeId, newLocation))
-                _db.AddOrUpdateLocations(nodeId, [0], newLocation.X, newLocation.Y);
+                _db.AddOrUpdateLocations(new LocationRecord(nodeId, newLocation.X, newLocation.Y, [0]));
 
             //PrintTopology(); // print out topology when updated
         }

@@ -120,11 +120,11 @@ namespace TacMesh.Core.assets.node.packet
         {
             // save the packet to the database forwarded message table
             //
-            _nodeDatabase.AddOrUpdateForwardedMessages(
+            _nodeDatabase.AddOrUpdateForwardedMessages(new ForwardedMessageUpsertRecord(
                 packet.PacketHeader.MsgID,
                 _systemClock.GetTime(),
                 packet.PacketHeader.HopCount
-            );
+            ));
 
             // increment the copies transferred of this packet in
             // the pending messages table

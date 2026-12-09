@@ -124,14 +124,14 @@ namespace TacMesh.Core.assets.node.packet.buffer
                 LoadIntoMemory(packet);
 
                 // write to the database
-                _db.InsertIntoPendingMessages(
-                    message_id: packet.PacketHeader.MsgID,
-                    priority: packet.PacketHeader.Priority,
-                    ttl: packet.PacketHeader.TTL,
-                    created_ms: _sysClock.GetTime(),
-                    copies_transferred: NodeDatabase.DEFAULT_COPIES_TRANSFERRED,
-                    raw_packet: _serializer.Serialize(packet)
-                );
+                _db.InsertIntoPendingMessages(new PendingMessageRecord(
+                    Message_id: packet.PacketHeader.MsgID,
+                    Priority: packet.PacketHeader.Priority,
+                    Ttl: packet.PacketHeader.TTL,
+                    Created_ms: _sysClock.GetTime(),
+                    Copies_transferred: NodeDatabase.DEFAULT_COPIES_TRANSFERRED,
+                    Raw_packet: _serializer.Serialize(packet)
+                ));
             }
             // NOTE: if the packet already exists in the queue it is dropped ...
         }
