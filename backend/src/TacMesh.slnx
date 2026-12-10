@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="TacMesh.Engine/TacMesh.Engine.csproj" />
+  <Project Path="../../package-builder/backend/src/TacMesh.Builder/TacMesh.Builder.csproj" />
   <Project Path="TacMesh.Core/TacMesh.Core.csproj" />
   <Project Path="TacMesh.Launcher/TacMesh.Launcher.csproj" />
   <Project Path="TacMesh.Tests/TacMesh.Tests.csproj" />

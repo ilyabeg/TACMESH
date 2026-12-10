@@ -79,6 +79,34 @@ Download .NET:
   https://aka.ms/dotnet/download
 ```
 
+## Mission Package & Mission Package Builder
+
+The Mission Package is a lightweight, offline generated, cryptographically signed archive that bundles everything each TACMESH node needs before heading into the field. Including the mission package version, public keys and roles for all personnel, the area's Digital Elevation Model (DEM) and more. Because every node verifies this package offline against the mission's public trust key, the entire network can authenticate users and encrypt communications with zero central server.
+
+The offline Mission Package Builder is a separate desktop application from the main TACMESH app. It uses Photino.NET (v4+) with a React + TypeScript frontend to build, sign, and export the Mission Package archive for use in the main TACMESH application.
+
+### System Requirements
+
+The Mission Package Builder depends on the operating system's native web engine. If your OS is missing any of the dependencies below, install them before running `TacMesh.Builder`:
+
+* **.NET 10 SDK** (for the C# Photino host) and **Node.js (LTS)** (for building the React frontend).
+
+* **Windows 11**: Microsoft Edge WebView2 is pre-installed. Nothing to install.
+
+* **Windows 10**: Install the Microsoft Edge WebView2 Evergreen Runtime if missing:
+
+```powershell
+winget install Microsoft.EdgeWebView2Runtime
+```
+
+* **Linux (Debian/Ubuntu/Raspberry Pi OS)**: Photino.NET v4.x specifically requires GTK 3 and WebKitGTK 4.1 (older 4.0 will fail to load):
+
+```bash
+sudo apt update && sudo apt install -y libgtk-3-0 libwebkit2gtk-4.1-0
+```
+
+* **macOS (10.15+)**: WKWebView and Cocoa are built into the OS. Nothing to install.
+
 ## Installation
 
 Run the following to install the project:
@@ -87,7 +115,7 @@ Run the following to install the project:
 
 ```
 
-## Usage
+## Project Execution
 
 How to run the project:
 
