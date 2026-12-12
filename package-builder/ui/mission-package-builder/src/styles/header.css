@@ -1,0 +1,36 @@
+@import './index.css';
+
+.header-container {
+    height: 55px;
+    border-bottom: 1px solid var(--border);
+    background: var(--header-bg);
+
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+
+    /* 16 px padding on right and left */
+    padding: 0 16px;
+}
+
+/* title */
+.title {
+    margin: 0;
+    transition: all 0.3s ease-in-out;
+}
+
+/* export button */
+.export-btn {
+    background: var(--btn);
+    transition: all 0.1s ease-in-out;
+}
+
+.export-btn:hover {
+    background: var(--btn-hover);
+}
+
+.export-btn:active {
+    background: var(--btn);
+    transform: scale(0.97);
+}
