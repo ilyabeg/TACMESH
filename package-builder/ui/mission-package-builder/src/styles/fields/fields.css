@@ -2,7 +2,7 @@
 
 .fields-sidebar {
     background-color: var(--sidebar-bg);
-    border-right: solid 1px var(--border);
+    border-right: solid 1.5px var(--border);
     height: 100%;
     width: 250px;
 
@@ -54,7 +54,7 @@
 /* footer */
 .footer-container {
     width: 100%;
-    border-top: solid 1px var(--border);
+    border-top: solid 1.5px var(--border);
     margin-top: auto;
 
     display: flex;
@@ -67,7 +67,7 @@
     font-size: 12px;
     text-align: center;
 
-    border: solid 1px var(--border);
+    border: solid 1.5px var(--border);
     border-radius: 10px;
 
     margin: 10px;

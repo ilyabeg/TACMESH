@@ -2,7 +2,7 @@
 
 .header-container {
     height: 55px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1.5px solid var(--border);
     background: var(--header-bg);
 
     display: flex;

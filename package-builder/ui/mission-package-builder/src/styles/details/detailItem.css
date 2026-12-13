@@ -1,0 +1,27 @@
+@import '../index.css';
+
+.detail-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    background-color: var(--sidebar-bg);
+    border-bottom: solid 1.5px var(--border);
+    width: 100%;
+    padding: 4px 0;
+}
+
+.detail-label {
+    font-family: var(--sans);
+    font-size: medium;
+    text-align: left;
+    color: white;
+}
+
+.detail-value {
+    font-family: var(--sans);
+    font-size: smaller;
+    color: var(--text);
+
+    text-overflow: ellipsis;
+}

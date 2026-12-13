@@ -1,6 +1,7 @@
 import './styles/App.css'
 import Header from './components/Header.tsx'
 import PackageFields from './components/fields/PackageFields.tsx'
+import PackageDetails from './components/details/PackageDetails.tsx'
 
 function App() {
   return (
@@ -8,8 +9,13 @@ function App() {
       <Header />
 
       <div className='main-grid-container'>
+
         <PackageFields />
+
+        <PackageDetails />
+
       </div>
+
     </div>
   )
 }
