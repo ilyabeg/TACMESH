@@ -1,0 +1,35 @@
+@import '../index.css';
+
+.checklist-container {
+    display: flex;
+    flex-direction: column;
+}
+
+/* title area */
+.checklist-title-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.checklist-title {
+    font-family: var(--heading);
+    font-weight: 500;
+    font-size: large;
+    color: var(--text-white);
+    margin: 8px 0;
+}
+
+.checklist-count {
+    font-family: var(--heading);
+    font-size: small;
+}
+
+/* checlist items */
+.checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 8px;
+    padding: 0;
+}

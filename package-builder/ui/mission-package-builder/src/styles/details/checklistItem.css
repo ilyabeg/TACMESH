@@ -1,0 +1,6 @@
+@import '../index.css';
+
+.checklist-item {
+    color: var(--heading);
+    font-size: smaller;
+}

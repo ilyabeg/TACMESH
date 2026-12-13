@@ -15,13 +15,14 @@
     font-family: var(--sans);
     font-size: medium;
     text-align: left;
-    color: white;
+    color: var(--text-white);
+    width: 100px;
+    margin-right: 50px;
 }
 
 .detail-value {
     font-family: var(--sans);
     font-size: smaller;
     color: var(--text);
-
     text-overflow: ellipsis;
 }
