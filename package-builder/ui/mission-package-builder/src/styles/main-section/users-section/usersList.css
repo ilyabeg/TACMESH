@@ -1,0 +1,20 @@
+@import '../../index.css';
+
+.users-section-container {
+    display: flex;
+    flex-direction: column;
+}
+
+/* title add btn */
+.add-user-btn {
+    background-color: var(--btn);
+    transition: all 0.1s ease-in-out;
+}
+
+.add-user-btn:hover {
+    background-color: var(--btn-hover);
+}
+
+.add-user-btn:active {
+    transform: scale(0.98);
+}

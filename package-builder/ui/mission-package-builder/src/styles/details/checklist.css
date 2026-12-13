@@ -22,7 +22,13 @@
 
 .checklist-count {
     font-family: var(--heading);
-    font-size: small;
+    font-weight: 500;
+    color: var(--red-text);
+    font-size: 12px;
+
+    background-color: var(--missing);
+    border-radius: 12px;
+    padding: 0 6px;
 }
 
 /* checlist items */

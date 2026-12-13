@@ -1,5 +1,5 @@
 import '../../../styles/details/checklist.css';
-import ChecklistItem from './checklistItem';
+import ChecklistItem from './ChecklistItem';
 
 export interface ChecklistProps {
     done: number

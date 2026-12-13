@@ -8,9 +8,13 @@
   --btn: rgba(170, 59, 255, 0.65);
   --btn-hover: #aa3bff;
   --field-hover: #33333b;
+  --filter-item: #3617a4;
+  --filter-item-hover: #893bff;
 
   --ready: #60f160;
-  --missing: #f16071;
+  --green-text: #0a610a;
+  --missing: #f16071cd;
+  --red-text: #560c15;
 
   --soldier: #ffc964;
   --commander: #9d64ff;
@@ -20,7 +24,6 @@
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
   --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
   --code: 'Consolas', 'Courier New', monospace;
   --code2: 'Courier New', Courier, monospace;

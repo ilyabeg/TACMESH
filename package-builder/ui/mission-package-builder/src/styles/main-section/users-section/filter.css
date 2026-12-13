@@ -1,0 +1,35 @@
+@import '../../index.css';
+
+/* filter list */
+.filter-list {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    overflow: hidden;
+}
+
+/* filter items */
+.filter-item {
+    border-radius: 16px;
+    padding: 4px 10px;
+
+    background-color: var(--filter-item);
+    font-family: var(--sans);
+    font-size: small;
+    transition: all 0.25s ease-in-out;
+}
+
+.filter-item:hover {
+    background-color: var(--filter-item-hover);
+}
+
+/* :active => user click on element */
+.filter-item:active {
+    background-color: var(--filter-item-hover);
+    transform: scale(0.97);
+}
+
+/* .active => css class manipulation to highlight element when clicked */
+.filter-item.active {
+    background-color: var(--filter-item-hover);
+}
