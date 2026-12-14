@@ -2,20 +2,21 @@
   --text: #f8f8f8df;
   --text-white: #f8f8f8;
   --text-black: #1e1e1e;
+  --text-gray: #4c4c59;
 
   --main-bg: #00000055;
+  --main-windows-bg: #f8f8f8;
+  --light-bg: #ededed;
   --header-bg: #1b1b1f;
   --sidebar-bg: #1e1e23;
   --border: #424242;
-
-  --table-text: #4c4c59;
-  --table-bg: #f8f8f8;
-  --table-head: #d8d8d8;
-  --table-border: #999999;
+  --border-light: #999999;
 
   --btn: rgba(170, 59, 255, 0.65);
   --btn-hover: #aa3bff;
   --field-hover: #33333b;
+
+  --table-head: #d8d8d8;
 
   --filter-item: #4c4c59;
   --filter-item-hover: #893bff;
@@ -24,6 +25,7 @@
   --green-text: #116c11;
   --missing: #ea5252a8;
   --red-text: #811515;
+  --dark-red-text: #4b0c0c;
 
   --soldier: #ffc964;
   --soldier-text: #704f12;
@@ -158,4 +160,10 @@ ol {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+span:hover,
+h1:hover,
+h2:hover {
+  cursor: default;
 }

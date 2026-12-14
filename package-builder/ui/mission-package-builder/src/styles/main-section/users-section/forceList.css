@@ -4,13 +4,15 @@
 th,
 td {
     font-family: var(--sans);
-    color: var(--table-text);
+    color: var(--text-gray);
     white-space: nowrap;
     padding: 4px 8px;
 }
 
 th {
+    font-family: var(--sans);
     color: var(--text-black);
+    letter-spacing: -0.3px;
     font-size: smaller;
     font-weight: 600;
 }
@@ -22,12 +24,12 @@ td {
 
 thead {
     background-color: var(--table-head);
-    border-bottom: 1px solid var(--table-border);
+    border-bottom: 1px solid var(--border-light);
 }
 
 tbody,
 tr {
-    border-bottom: 1px solid var(--table-border);
+    border-bottom: 1px solid var(--border-light);
 }
 
 /* no border on last child */
@@ -38,8 +40,8 @@ tr:last-child {
 
 /* table container */
 .force-list-container {
-    background-color: var(--table-bg);
-    border: solid 1px var(--table-border);
+    background-color: var(--main-windows-bg);
+    border: solid 1px var(--border-light);
     border-radius: 12px;
     overflow: hidden;
     margin: 10px 0;

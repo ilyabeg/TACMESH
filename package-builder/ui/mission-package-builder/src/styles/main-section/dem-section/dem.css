@@ -1,0 +1,36 @@
+@import '../../index.css';
+
+.dem-section-container {
+    background-color: var(--main-windows-bg);
+    border: solid 1.5px var(--border-light);
+    border-radius: 12px;
+    width: 100%;
+    margin: 8px 0;
+    padding: 8px 14px;
+}
+
+/* title area */
+.dem-title-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: left;
+    align-items: center;
+}
+
+.dem-title {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: medium;
+    color: var(--text-black);
+    letter-spacing: -0.3px;
+}
+
+/* map window area */
+.dem-window {
+    background-color: var(--main-windows-bg);
+    border: solid 1px var(--border-light);
+    border-radius: 12px;
+    margin: 8px 0;
+    width: 100%;
+    height: 300px;
+}

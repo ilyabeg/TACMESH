@@ -9,6 +9,8 @@
     min-width: 0;
     height: 100%;
     padding: 24px;
+    overflow-y: auto;
+    scrollbar-width: none;
 }
 
 /* main body section titles style */
