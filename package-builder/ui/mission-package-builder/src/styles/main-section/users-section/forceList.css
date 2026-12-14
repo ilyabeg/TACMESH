@@ -23,7 +23,7 @@ td {
 }
 
 thead {
-    background-color: var(--table-head);
+    background-color: var(--head-gray);
     border-bottom: 1px solid var(--border-light);
 }
 
@@ -41,7 +41,7 @@ tr:last-child {
 /* table container */
 .force-list-container {
     background-color: var(--main-windows-bg);
-    border: solid 1px var(--border-light);
+    border: solid 1.5px var(--border-light);
     border-radius: 12px;
     overflow: hidden;
     margin: 10px 0;

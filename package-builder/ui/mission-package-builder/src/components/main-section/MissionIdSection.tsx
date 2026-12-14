@@ -16,7 +16,6 @@ export default function MissionId() {
                 <div className='input-wrapper'>
                     <input className='id-input' placeholder='e.g. Operation-Ramon-Pack-01/01/27' />
                 </div>
-
             </div>
 
         </div>

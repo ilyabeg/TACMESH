@@ -3,20 +3,25 @@
   --text-white: #f8f8f8;
   --text-black: #1e1e1e;
   --text-gray: #4c4c59;
+  --text-dark-gray: #393943;
 
   --main-bg: #00000055;
-  --main-windows-bg: #f8f8f8;
-  --light-bg: #ededed;
   --header-bg: #1b1b1f;
   --sidebar-bg: #1e1e23;
+  --main-windows-bg: #f8f8f8;
+  --light-bg: #ededed;
+  --gray-bg: #c5c5d1b0;
+
   --border: #424242;
   --border-light: #999999;
+  --border-lighter: #bbbbc3;
+
+  --head-gray: #d8d8d8;
+  --subtle-gray: #dad9d9;
 
   --btn: rgba(170, 59, 255, 0.65);
   --btn-hover: #aa3bff;
   --field-hover: #33333b;
-
-  --table-head: #d8d8d8;
 
   --filter-item: #4c4c59;
   --filter-item-hover: #893bff;
@@ -27,12 +32,15 @@
   --red-text: #811515;
   --dark-red-text: #4b0c0c;
 
-  --soldier: #ffc964;
+  --soldier: #ffc964ba;
   --soldier-text: #704f12;
-  --commander: #9d64ff;
+  --commander: #9d64ffc4;
   --commander-text: #452084;
-  --medic: #9dff64;
-  --medic-text: #346f11;
+  --medic: #9dff64b9;
+  --medic-text: #2c630c;
+
+  --subtle-shadow:
+    rgba(0, 0, 0, 0.1) 0 10px 15px -3px;
 
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
@@ -166,4 +174,32 @@ span:hover,
 h1:hover,
 h2:hover {
   cursor: default;
+}
+
+/* input tag style */
+input {
+  background-color: transparent;
+  border: none;
+  overflow: scroll;
+  font-family: var(--mono);
+  font-size: smaller;
+  color: var(--text-gray);
+  width: 100%;
+}
+
+input:focus {
+  outline: none;
+}
+
+input::placeholder {
+  font-size: small;
+  color: var(--border-light);
+  font-style: italic;
+}
+
+/* Chrome, Edge, Safari, Opera -> no input arrows for number types*/
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }

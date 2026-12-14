@@ -27,10 +27,31 @@
 
 /* map window area */
 .dem-window {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
     background-color: var(--main-windows-bg);
-    border: solid 1px var(--border-light);
     border-radius: 12px;
     margin: 8px 0;
     width: 100%;
     height: 300px;
+}
+
+.dem-window.empty {
+    border: dashed 1.5px var(--border-light);
+}
+
+.dem-window.filled {
+    border: solid 1.5px var(--border-light);
+}
+
+.dem-window-msg {
+    background-color: var(--light-bg);
+    border-radius: 999px;
+    padding: 0 8px;
+
+    font-family: var(--code);
+    font-size: smaller;
+    letter-spacing: -0.5px;
 }

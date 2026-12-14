@@ -1,0 +1,214 @@
+@import '../../index.css';
+
+.params-section-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    font-family: var(--sans);
+}
+
+/* params main container */
+.params-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    background-color: var(--main-windows-bg);
+    border: solid 1.5px var(--border-light);
+    border-radius: 12px;
+
+    margin: 8px 0 32px 0;
+    width: 100%;
+    height: auto;
+}
+
+/* top header section */
+.params-header-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+
+    background-color: var(--light-bg);
+    border-radius: 12px;
+
+    width: 100%;
+    padding: 8px 12px;
+}
+
+/* titles inside header */
+.params-titles-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: left;
+}
+
+.params-title {
+    font-size: medium;
+    font-weight: 600;
+    color: var(--text-black);
+    letter-spacing: -0.3px;
+    margin-right: 8px;
+}
+
+.optional-box {
+    background-color: var(--gray-bg);
+    border: solid 1.5px var(--border-lighter);
+    border-radius: 999px;
+    padding: 0 6px;
+
+    color: var(--text-gray);
+    font-weight: 500;
+    letter-spacing: -0.3px;
+    font-size: small;
+}
+
+.params-subtitle {
+    font-size: small;
+    font-weight: 400;
+    color: var(--text-gray);
+    letter-spacing: -0.3px;
+}
+
+.params-title,
+.params-subtitle {
+    line-height: 1;
+}
+
+/* reset btn inside header */
+.params-reset-btn {
+    background-color: var(--subtle-gray);
+    transition: all 0.15s ease-in-out;
+
+    font-size: small;
+    font-weight: 500;
+    color: var(--text-gray);
+}
+
+.params-reset-btn:active {
+    transform: scale(0.97);
+}
+
+/* main params setting area */
+.params-setting-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: stretch;
+    padding: 8px 12px;
+
+    background-color: transparent;
+    border-top: solid 1.5px var(--border-light);
+    width: 100%;
+}
+
+/* routing area on left */
+.routing-setting-container {
+    display: flex;
+    flex-direction: row;
+}
+
+/* middle divider */
+.params-middle-divider {
+    border: solid 1px var(--subtle-gray);
+    border-radius: 999px;
+    height: 100%;
+    margin: 0 8px;
+}
+
+/* radio area on right */
+.radio-setting-container {
+    height: 100%;
+}
+
+.routing-setting-container,
+.radio-setting-container {
+    background-color: transparent;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: left;
+
+    /* min-width 0 to override flex box's 
+    min-width: auto to prevent stretching */
+    min-width: 0;
+}
+
+/* setting titles & subtitles */
+.params-settings-title,
+.params-settings-subtitle {
+    font-family: var(--sans);
+    font-size: small;
+    letter-spacing: -0.1px;
+}
+
+.params-settings-subtitle {
+    font-weight: 500;
+    color: var(--text-gray);
+}
+
+/* --- specific settings styles --- */
+
+/* routing protocol & switch button */
+.routing-protocol-wrapper {
+    display: flex;
+    flex-direction: column;
+    justify-content: left;
+}
+
+.protocol-switch-container {
+    display: flex;
+    flex-direction: row;
+    margin-bottom: 4px;
+
+    background-color: var(--subtle-gray);
+    border-radius: 8px;
+}
+
+.protocol-switch-btn {
+    background-color: var(--subtle-gray);
+    transition: all 0.15s ease-in-out;
+
+    color: var(--text-gray);
+    font-weight: 500;
+
+    flex: 1;
+    margin: 6px;
+}
+
+.protocol-switch-btn.active {
+    background-color: var(--main-windows-bg);
+    box-shadow: var(--subtle-shadow);
+}
+
+/* general input wrapper, container, units div designs */
+.input-wrapper {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+
+    width: 110px;
+    height: 30px;
+    margin: 8px 0;
+    padding: 2px 4px;
+
+    background-color: transparent;
+    border: solid 1px var(--border-lighter);
+    border-radius: 8px;
+}
+
+.setting-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.input-units {
+    font-family: var(--mono);
+    font-size: smaller;
+    color: var(--text-gray);
+}

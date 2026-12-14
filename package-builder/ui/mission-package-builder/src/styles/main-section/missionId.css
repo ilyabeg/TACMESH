@@ -44,25 +44,3 @@
     width: 100%;
     height: 25px;
 }
-
-/* input tag style */
-.id-input {
-    background-color: transparent;
-    border: none;
-    overflow: scroll;
-    width: 100%;
-
-    font-family: var(--mono);
-    font-size: smaller;
-    color: var(--text-gray);
-}
-
-.id-input:focus {
-    outline: none;
-}
-
-.id-input::placeholder {
-    font-size: small;
-    color: var(--border-light);
-    font-style: italic;
-}

@@ -1,6 +1,10 @@
 import '../../../styles/main-section/dem-section/dem.css';
 
-export default function DemWindow() {
+export interface DemWindowProps {
+    dem: null // tmporarily null until map is loaded
+}
+
+export default function DemWindow({ dem }: DemWindowProps) {
     return (
         <div>
             <div className="body-title-container">
@@ -15,7 +19,13 @@ export default function DemWindow() {
                     </span>
                 </div>
 
-                <div className="dem-window">
+                <div className={`dem-window ${dem ? 'filled' : 'empty'}`}>
+
+                    {!dem &&
+                        <span className='dem-window-msg'>
+                            Drag and Drop .dem File
+                        </span>
+                    }
 
                 </div>
             </div>
