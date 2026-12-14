@@ -13,9 +13,13 @@ export default function MissionId() {
                     Input Mission Package Identifier:
                 </span>
 
-                <div className='input-wrapper'>
+                <div className='id-input-wrapper'>
                     <input className='id-input' placeholder='e.g. Operation-Ramon-Pack-01/01/27' />
                 </div>
+
+                <button className='clear-id-btn'>
+                    Clear
+                </button>
             </div>
 
         </div>

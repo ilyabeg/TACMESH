@@ -7,6 +7,14 @@ export default function ScenarioParameters() {
     //
     const [protocol, setProtocol] = useState<'PRoPHET' | 'Epidemic'>('PRoPHET');
 
+    // constant radio range parameters
+    //
+    const MIN_RANGE = 150;
+    const MAX_RANGE = 400;
+
+    const DEFAULT_RANGE = 250;
+    const [range, setRange] = useState<number>(DEFAULT_RANGE);
+
     return (
         <div className='params-section-container'>
 
@@ -57,11 +65,9 @@ export default function ScenarioParameters() {
                         </span>
 
                         {/* routing protocol setting */}
-                        <div className='routing-protocol-wrapper'>
-                            <span className='params-settings-subtitle'>
-                                Routing Protocol
-                            </span>
-                        </div>
+                        <span className='params-settings-subtitle'>
+                            Routing Protocol
+                        </span>
 
                         {/* protocol switch */}
                         <div className='protocol-switch-container'>
@@ -131,6 +137,70 @@ export default function ScenarioParameters() {
                         <span className='params-settings-title'>
                             RADIO CONFIGURATIONS
                         </span>
+
+                        {/* max radio range */}
+                        <span className='params-settings-subtitle'>
+                            Max Radio Communication Range
+                        </span>
+
+                        <div className='radio-range-container'>
+
+                            <div className='slidebar-wrapper'>
+
+                                {/* slidebar */}
+                                <input
+                                    type="range"
+                                    className="range-slidebar"
+                                    min={MIN_RANGE}
+                                    max={MAX_RANGE}
+                                    value={range}
+                                    onChange={(event) => setRange(Number(event.target.value))}
+                                />
+
+                                {/* range indicators */}
+                                <div className='range-thresholds-wrapper'>
+                                    <span className='range-threshold'>150m</span>
+                                    <span className='range-threshold'>400m</span>
+                                </div>
+                            </div>
+
+                            {/* range input */}
+                            <div className='input-wrapper' style={{ 'width': '75px' }}>
+                                <input className='hops-input' type="number"
+                                    min={MIN_RANGE}
+                                    max={MAX_RANGE}
+                                    value={range}
+                                    onChange={(e) => setRange(Number(e.target.value))} />
+
+                                <span className='input-units'>m</span>
+                            </div>
+
+                        </div>
+
+                        {/* packet delay */}
+                        <div className='setting-container'>
+
+                            <span className='params-settings-subtitle'>
+                                Simulated Packet Delay
+                            </span>
+
+                            <div className='packet-delay-input-wrapper'>
+                                <div className='input-wrapper' style={{ 'width': '75px' }}>
+                                    <input className='hops-input' type='number' />
+                                    <span className='input-units'>ms</span>
+                                </div>
+
+                                <span className='params-settings-subtitle' style={{ 'margin': '0 4px' }}>
+                                    -
+                                </span>
+
+                                <div className='input-wrapper' style={{ 'width': '75px' }}>
+                                    <input className='hops-input' type='number' />
+                                    <span className='input-units'>ms</span>
+                                </div>
+                            </div>
+
+                        </div>
 
                     </div>
 

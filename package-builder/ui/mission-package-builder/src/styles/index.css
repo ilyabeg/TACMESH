@@ -180,7 +180,6 @@ h2:hover {
 input {
   background-color: transparent;
   border: none;
-  overflow: scroll;
   font-family: var(--mono);
   font-size: smaller;
   color: var(--text-gray);

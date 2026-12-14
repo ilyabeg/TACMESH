@@ -31,7 +31,7 @@
     margin-right: 25px;
 }
 
-.input-wrapper {
+.id-input-wrapper {
     display: flex;
     justify-content: flex-start;
     align-items: center;
@@ -43,4 +43,21 @@
     padding: 0 4px;
     width: 100%;
     height: 25px;
+}
+
+/* clear text btn */
+.clear-id-btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background-color: var(--border-lighter);
+    margin-left: 8px;
+    height: 25px;
+
+    color: var(--text-gray);
+    font-family: var(--sans);
+    letter-spacing: -0.3px;
+    font-weight: 600;
+    font-size: small;
 }

@@ -151,13 +151,7 @@
 
 /* --- specific settings styles --- */
 
-/* routing protocol & switch button */
-.routing-protocol-wrapper {
-    display: flex;
-    flex-direction: column;
-    justify-content: left;
-}
-
+/* routing protocol switch button */
 .protocol-switch-container {
     display: flex;
     flex-direction: row;
@@ -211,4 +205,54 @@
     font-family: var(--mono);
     font-size: smaller;
     color: var(--text-gray);
+}
+
+/* radio range slide bar section */
+.radio-range-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.slidebar-wrapper {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin-right: 8px;
+}
+
+.range-thresholds-wrapper {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+
+.range-threshold {
+    font-family: var(--code);
+    font-size: small;
+    font-weight: 500;
+    letter-spacing: -0.3px;
+}
+
+.range-slidebar {
+    accent-color: var(--btn-hover);
+    width: 100%;
+    height: 12px;
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+}
+
+/* packet delay input wrapper */
+.packet-delay-input-wrapper {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
 }
