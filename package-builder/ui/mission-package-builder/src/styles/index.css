@@ -1,24 +1,36 @@
 :root {
   --text: #f8f8f8df;
   --text-white: #f8f8f8;
+  --text-black: #1e1e1e;
+
   --main-bg: #00000055;
   --header-bg: #1b1b1f;
   --sidebar-bg: #1e1e23;
   --border: #424242;
+
+  --table-text: #4c4c59;
+  --table-bg: #f8f8f8;
+  --table-head: #d8d8d8;
+  --table-border: #999999;
+
   --btn: rgba(170, 59, 255, 0.65);
   --btn-hover: #aa3bff;
   --field-hover: #33333b;
-  --filter-item: #3617a4;
+
+  --filter-item: #4c4c59;
   --filter-item-hover: #893bff;
 
-  --ready: #60f160;
-  --green-text: #0a610a;
-  --missing: #f16071cd;
-  --red-text: #560c15;
+  --ready: #52ea52a8;
+  --green-text: #116c11;
+  --missing: #ea5252a8;
+  --red-text: #811515;
 
   --soldier: #ffc964;
+  --soldier-text: #704f12;
   --commander: #9d64ff;
+  --commander-text: #452084;
   --medic: #9dff64;
+  --medic-text: #346f11;
 
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
@@ -135,7 +147,7 @@ button {
   font-size: 14px;
   cursor: pointer;
   border-radius: 6px;
-  border: 1px solid var(--border);
+  border: none;
   background: var(--bg);
   color: var(--text-h);
   padding: 6px 12px;

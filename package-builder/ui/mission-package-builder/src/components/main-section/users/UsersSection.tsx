@@ -1,7 +1,13 @@
-import Filter from "./Filter";
-import '../../../styles/main-section/users-section/usersList.css';
+import Filter, { FilterOption } from "./Filter";
+import '../../../styles/main-section/users-section/usersSection.css';
+import ForceList from "./ForceList";
+import { useState } from "react";
 
 export default function UsersSection() {
+
+    // selected filter state
+    const [selectedFilter, setFilter] = useState<FilterOption>(FilterOption.All);
+
     return (
         <div className="users-section-container">
 
@@ -11,7 +17,8 @@ export default function UsersSection() {
             </div>
 
             <div className="users-permissions-container">
-                <Filter />
+                <Filter selectedFilter={selectedFilter} onSelect={setFilter} />
+                <ForceList filter={selectedFilter} />
             </div>
 
         </div>

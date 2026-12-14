@@ -1,0 +1,91 @@
+@import '../../index.css';
+
+/* table tags default style */
+th,
+td {
+    font-family: var(--sans);
+    color: var(--table-text);
+    white-space: nowrap;
+    padding: 4px 8px;
+}
+
+th {
+    color: var(--text-black);
+    font-size: smaller;
+    font-weight: 600;
+}
+
+td {
+    font-size: small;
+    font-weight: 500;
+}
+
+thead {
+    background-color: var(--table-head);
+    border-bottom: 1px solid var(--table-border);
+}
+
+tbody,
+tr {
+    border-bottom: 1px solid var(--table-border);
+}
+
+/* no border on last child */
+tbody,
+tr:last-child {
+    border-bottom: none;
+}
+
+/* table container */
+.force-list-container {
+    background-color: var(--table-bg);
+    border: solid 1px var(--table-border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 10px 0;
+    width: 100%;
+}
+
+/* table area */
+.force-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    white-space: nowrap;
+}
+
+/* role and status oval shapes */
+.user-role,
+.user-status {
+    border-radius: 999px;
+    padding: 0 8px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+}
+
+/* user roles */
+.user-role.soldier {
+    background-color: var(--soldier);
+    color: var(--soldier-text);
+}
+
+.user-role.medic {
+    background-color: var(--medic);
+    color: var(--medic-text);
+}
+
+.user-role.commander {
+    background-color: var(--commander);
+    color: var(--commander-text);
+}
+
+/* key issuance status */
+.user-status.issued {
+    background-color: var(--ready);
+    color: var(--green-text);
+}
+
+.user-status.unissued {
+    background-color: var(--missing);
+    color: var(--red-text);
+}

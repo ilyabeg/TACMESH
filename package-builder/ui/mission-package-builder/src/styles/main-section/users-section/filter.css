@@ -16,7 +16,7 @@
     background-color: var(--filter-item);
     font-family: var(--sans);
     font-size: small;
-    transition: all 0.25s ease-in-out;
+    transition: all 0.2s ease-in-out;
 }
 
 .filter-item:hover {
