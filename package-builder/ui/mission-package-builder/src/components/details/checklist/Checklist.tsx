@@ -15,11 +15,11 @@ export default function Checklist({ done }: ChecklistProps) {
             </div>
 
             <ol className='checklist'>
-                <ChecklistItem label='Mission Identifier' />
-                <ChecklistItem label='Mission Key Derived' />
-                <ChecklistItem label='Users & Private Keys' />
-                <ChecklistItem label='Terrain DEM Loaded' />
-                <ChecklistItem label='Rescue Point Set' />
+                <ChecklistItem label='Mission Identifier Set' done={true} />
+                <ChecklistItem label='Mission Key Derived' done={true} />
+                <ChecklistItem label='Users, Roles & Keys' done={false} />
+                <ChecklistItem label='Terrain DEM Loaded' done={false} />
+                <ChecklistItem label='Rescue Point Set' done={false} />
             </ol>
 
         </div>

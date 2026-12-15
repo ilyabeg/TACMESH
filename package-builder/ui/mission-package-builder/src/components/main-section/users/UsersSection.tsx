@@ -2,6 +2,7 @@ import Filter, { FilterOption } from "./Filter";
 import '../../../styles/main-section/users-section/usersSection.css';
 import ForceList from "./ForceList";
 import { useState } from "react";
+import { Plus } from 'lucide-react';
 
 export default function UsersSection() {
 
@@ -13,7 +14,13 @@ export default function UsersSection() {
 
             <div className="body-title-container">
                 <h2 className="body-title">Users, Permissions & Key Issuance</h2>
-                <button className="add-user-btn">Add New User</button>
+
+                <div className="btn-container">
+                    <button className="add-user-btn">
+                        <Plus className="icon" />
+                        Add New User
+                    </button>
+                </div>
             </div>
 
             <div className="users-permissions-container">

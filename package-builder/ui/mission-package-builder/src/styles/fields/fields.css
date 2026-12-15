@@ -39,16 +39,24 @@
     padding: 0;
 }
 
-/* specific to package fields component export btn style */
-.export-btn-fields {
+/* general field item container */
+.field-item-container {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+
     background-color: var(--sidebar-bg);
-    border: 0;
-    text-align: left;
+    border-radius: 8px;
     transition: all 0.1s ease-in-out;
 }
 
-.export-btn-fields:hover {
-    background-color: var(--field-hover);
+/* specific to package fields component export btn style */
+.export-btn-fields {
+    background-color: transparent;
+    border: none;
+    text-align: left;
+    width: 100%;
 }
 
 /* footer */

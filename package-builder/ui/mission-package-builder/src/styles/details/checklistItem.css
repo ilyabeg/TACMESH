@@ -1,5 +1,35 @@
 @import '../index.css';
 
+.checklist-item-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+}
+
+.icon.done-item,
+.icon.missing-item {
+    height: 22px;
+    width: 22px;
+}
+
+/* done item */
+.icon.done-item {
+    background-color: var(--ready);
+    color: var(--dark-green-text);
+    border-radius: 999px;
+    padding: 2px;
+}
+
+/* missing item */
+.icon.missing-item {
+    background-color: var(--missing);
+    color: var(--dark-red-text);
+    border-radius: 999px;
+    padding: 2px;
+}
+
 .checklist-item {
     color: var(--heading);
     font-size: smaller;

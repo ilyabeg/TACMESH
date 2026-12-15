@@ -9,20 +9,28 @@ export default function MainBody() {
         <div className="main-body-container">
 
             {/* --- MISSION ID --- */}
-            <MissionId />
+            <div id="mission-id-sec">
+                <MissionId />
+            </div>
 
             {/* --- USERS & PERMISSIONS --- */}
-            <UsersSection />
+            <div id="users-sec">
+                <UsersSection />
+            </div>
 
             {/* --- DEM TERRAIN WINDOW --- */}
-            <DemWindow dem={null} />
+            <div id="dem-window-sec">
+                <DemWindow dem={null} />
+            </div>
 
             {/* --- RESCUE POINT --- */}
 
             {/* HOSTILE POINTS & VIEWSHED */}
 
             {/* SCENARIO PARAMETERS */}
-            <ScenarioParameters />
+            <div id="scenario-params-sec">
+                <ScenarioParameters />
+            </div>
 
         </div>
     );

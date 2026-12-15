@@ -7,14 +7,6 @@
 
 /* title add btn */
 .add-user-btn {
-    background-color: var(--btn);
-    transition: all 0.1s ease-in-out;
-}
-
-.add-user-btn:hover {
-    background-color: var(--btn-hover);
-}
-
-.add-user-btn:active {
-    transform: scale(0.98);
+    background-color: transparent;
+    width: 100%;
 }

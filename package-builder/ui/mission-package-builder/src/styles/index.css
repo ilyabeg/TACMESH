@@ -11,6 +11,7 @@
   --main-windows-bg: #f8f8f8;
   --light-bg: #ededed;
   --gray-bg: #c5c5d1b0;
+  --title-icon-bg: #5017e1;
 
   --border: #424242;
   --border-light: #999999;
@@ -28,8 +29,11 @@
 
   --ready: #52ea52a8;
   --green-text: #116c11;
-  --missing: #ea5252a8;
+  --bright-green-text: #29e329;
+  --dark-green-text: #054005;
+  --missing: #f92020a6;
   --red-text: #811515;
+  --bright-red-text: #f52323;
   --dark-red-text: #4b0c0c;
 
   --soldier: #ffc964ba;
@@ -153,6 +157,12 @@ code {
 }
 
 button {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+
   font-family: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -162,6 +172,27 @@ button {
   color: var(--text-h);
   padding: 6px 12px;
 }
+
+/* generic button container */
+.btn-container {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+
+  background: var(--btn);
+  transition: all 0.1s ease-in-out;
+  border-radius: 6px;
+}
+
+.btn-container:hover {
+  background: var(--btn-hover);
+}
+
+.btn-container:active {
+  background: var(--btn);
+  transform: scale(0.97);
+}
+
 
 ul,
 ol {
@@ -201,4 +232,11 @@ input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+/* icons general style */
+.icon {
+  color: var(--text-white);
+  width: 22px;
+  height: 22px;
 }

@@ -1,6 +1,12 @@
+import { useState } from 'react';
 import '../../styles/main-section/missionId.css';
 
 export default function MissionId() {
+
+    // mission id state
+    //
+    const [missionId, setMissionId] = useState<string>('');
+
     return (
         <div className="mission-id-section-container">
 
@@ -14,10 +20,14 @@ export default function MissionId() {
                 </span>
 
                 <div className='id-input-wrapper'>
-                    <input className='id-input' placeholder='e.g. Operation-Ramon-Pack-01/01/27' />
+                    <input
+                        className='id-input'
+                        placeholder='e.g. Operation-Ramon-Pack-01/01/27'
+                        value={missionId}
+                        onChange={(event) => setMissionId(event.target.value)} />
                 </div>
 
-                <button className='clear-id-btn'>
+                <button className='clear-id-btn' onClick={() => setMissionId('')}>
                     Clear
                 </button>
             </div>

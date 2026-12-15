@@ -17,6 +17,14 @@
     align-items: center;
 }
 
+/* map icon */
+.icon.dem-map {
+    color: var(--text-black);
+    background-color: transparent;
+    margin: 0;
+    margin-right: 6px;
+}
+
 .dem-title {
     font-family: var(--sans);
     font-weight: 600;
@@ -44,6 +52,29 @@
 
 .dem-window.filled {
     border: solid 1.5px var(--border-light);
+}
+
+/* missing map middle part design */
+.missing-map-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.folder-btn {
+    background-color: transparent;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+/* folder icon */
+.icon.folder {
+    width: 32px;
+    height: 32px;
+    color: var(--border-light);
+    background-color: transparent;
 }
 
 .dem-window-msg {

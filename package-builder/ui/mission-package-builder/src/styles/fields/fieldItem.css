@@ -1,13 +1,12 @@
 @import '../index.css';
 
-.field-btn {
-    background-color: var(--sidebar-bg);
-    border: 0;
-    text-align: left;
-    transition: all 0.1s ease-in-out;
-    width: 100%;
+.field-item-container:hover {
+    background-color: var(--field-hover);
 }
 
-.field-btn:hover {
-    background-color: var(--field-hover);
+.field-btn {
+    background-color: transparent;
+    border: none;
+    text-align: left;
+    width: 100%;
 }

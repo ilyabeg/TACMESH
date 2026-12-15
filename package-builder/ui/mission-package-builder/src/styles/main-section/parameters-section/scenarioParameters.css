@@ -114,8 +114,7 @@
 .params-middle-divider {
     border: solid 1px var(--subtle-gray);
     border-radius: 999px;
-    height: 100%;
-    margin: 0 8px;
+    margin: 0 10px;
 }
 
 /* radio area on right */
@@ -169,6 +168,7 @@
     font-weight: 500;
 
     flex: 1;
+    justify-content: center;
     margin: 6px;
 }
 
