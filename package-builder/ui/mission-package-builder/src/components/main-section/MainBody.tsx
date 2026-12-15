@@ -20,7 +20,7 @@ export default function MainBody() {
 
             {/* --- DEM TERRAIN WINDOW --- */}
             <div id="dem-window-sec">
-                <DemWindow dem={null} />
+                <DemWindow />
             </div>
 
             {/* --- RESCUE POINT --- */}

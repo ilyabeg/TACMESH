@@ -1,12 +1,30 @@
 import '../../../styles/main-section/dem-section/dem.css';
 import { FolderPlusCorner } from 'lucide-react';
 import { Map } from 'lucide-react';
+import { useRef, useState, type ChangeEvent } from 'react';
 
-export interface DemWindowProps {
-    dem: null // tmporarily null until map is loaded
-}
+export default function DemWindow() {
 
-export default function DemWindow({ dem }: DemWindowProps) {
+    // invisible file input html tag reference
+    //
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+    // dem file state
+    //
+    const [demFile, setDemFile] = useState<File | null>(null);
+
+    // file input handler
+    //
+    const handleFileInput = (event: ChangeEvent<HTMLInputElement>) => {
+
+        // check if valid file
+        //
+        const file: File | undefined = event.target.files?.[0];
+        if (!file) return;
+
+        setDemFile(demFile);
+    }
+
     return (
         <div>
             <div className="body-title-container">
@@ -22,16 +40,23 @@ export default function DemWindow({ dem }: DemWindowProps) {
                     </span>
                 </div>
 
-                <div className={`dem-window ${dem ? 'filled' : 'empty'}`}>
+                <div className={`dem-window ${demFile ? 'filled' : 'empty'}`}>
 
-                    {!dem &&
+                    {!demFile &&
                         <div className='missing-map-container'>
-                            <button className='folder-btn'>
+                            <input
+                                ref={fileInputRef}
+                                type='file'
+                                accept='.dem'
+                                style={{ display: 'none' }}
+                                onChange={(event) => handleFileInput(event)} />
+
+                            <button className='folder-btn' onClick={() => fileInputRef.current?.click()}>
                                 <FolderPlusCorner className="icon folder" />
                             </button>
 
                             <span className='dem-window-msg'>
-                                Drag and Drop .dem File
+                                Upload .dem File
                             </span>
                         </div>
                     }
