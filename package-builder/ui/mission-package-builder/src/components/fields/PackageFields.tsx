@@ -7,8 +7,13 @@ import { Radar } from 'lucide-react';
 import { MapPin } from 'lucide-react';
 import { SlidersHorizontal } from 'lucide-react';
 import FieldItem from './FieldItem';
+import { useContext } from 'react';
+import { MissionPkgContext } from '../../App';
 
 export default function PackageFields() {
+
+    const pkgContext = useContext(MissionPkgContext); // use the package context
+
     return (
         <div className='fields-sidebar'>
             <div className="fields-container">
@@ -72,7 +77,7 @@ export default function PackageFields() {
             </div>
             <div className='footer-container'>
                 <span className='footer-text'>
-                    Mission Package Builder v1.0
+                    Mission Package Builder v{pkgContext?.pkg.version ? pkgContext?.pkg.version.toFixed(1) : ''}
                 </span>
             </div>
         </div>

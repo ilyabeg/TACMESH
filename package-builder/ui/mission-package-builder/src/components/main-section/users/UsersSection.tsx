@@ -3,6 +3,7 @@ import '../../../styles/main-section/users-section/usersSection.css';
 import ForceList from "./ForceList";
 import { useState } from "react";
 import { Plus } from 'lucide-react';
+import { Info } from 'lucide-react';
 
 export default function UsersSection() {
 
@@ -26,6 +27,11 @@ export default function UsersSection() {
             <div className="users-permissions-container">
                 <Filter selectedFilter={selectedFilter} onSelect={setFilter} />
                 <ForceList filter={selectedFilter} />
+            </div>
+
+            <div className="info-container">
+                <Info className="icon info" />
+                <span className="info-msg">At least 1 Commander role must be set.</span>
             </div>
 
         </div>

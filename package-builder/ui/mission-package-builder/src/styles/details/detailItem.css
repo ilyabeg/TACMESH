@@ -21,7 +21,7 @@
 }
 
 .detail-value {
-    font-family: var(--sans);
+    font-family: var(--code);
     font-size: smaller;
     color: var(--text);
     text-overflow: ellipsis;

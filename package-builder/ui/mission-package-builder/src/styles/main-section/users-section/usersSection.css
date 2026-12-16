@@ -10,3 +10,25 @@
     background-color: transparent;
     width: 100%;
 }
+
+/* bottom info */
+.info-container {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    margin-bottom: 8px;
+}
+
+.icon.info {
+    height: 18px;
+    width: 18px;
+}
+
+.info-msg {
+    font-family: var(--sans);
+    font-size: smaller;
+    letter-spacing: -0.2px;
+    color: var(--text-white);
+    margin-left: 6px;
+}

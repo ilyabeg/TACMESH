@@ -21,6 +21,10 @@
 }
 
 .checklist-count {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
     font-family: var(--heading);
     font-weight: 500;
     color: var(--dark-red-text);
@@ -29,6 +33,7 @@
     background-color: var(--missing);
     border-radius: 999px;
     padding: 0 6px;
+    height: 20px;
 }
 
 /* checlist items */

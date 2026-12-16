@@ -12,22 +12,20 @@
 .icon.missing-item {
     height: 22px;
     width: 22px;
+    border-radius: 999px;
+    padding: 2px;
 }
 
 /* done item */
 .icon.done-item {
     background-color: var(--ready);
     color: var(--dark-green-text);
-    border-radius: 999px;
-    padding: 2px;
 }
 
 /* missing item */
 .icon.missing-item {
     background-color: var(--missing);
     color: var(--dark-red-text);
-    border-radius: 999px;
-    padding: 2px;
 }
 
 .checklist-item {
