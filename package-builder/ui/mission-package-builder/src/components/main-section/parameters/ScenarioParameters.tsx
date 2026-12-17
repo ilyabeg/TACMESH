@@ -1,44 +1,12 @@
 import { useState } from 'react';
 import '../../../styles/main-section/parameters-section/scenarioParameters.css';
-
-// --- parameters input constants ---
-
-// routing protocol
-const DEFAULT_PROTOCOL = 'PRoPHET';
-
-// heartbeats
-const MIN_HEARTBEATS = 2000; // in ms
-const MAX_HEARTBEATS = 7000; // in ms
-const DEF_HEARTBEATS = 5000; // in ms
-
-// hops
-const MIN_HOPS = 1;
-const MAX_HOPS = 256;
-
-// buffer capacity
-const MIN_CAP = 1000;
-const MAX_CAP = 4200;
-
-// radio range
-const MIN_RANGE = 150;
-const MAX_RANGE = 400;
-const DEFAULT_RANGE = 250;
-
-// packet delay
-const MIN_DELAY = 5;
-const MAX_DELAY = 10;
+import { useMissionPkgContext } from '../../../App';
+import { DefaultScenarioParams, ScenarioParamsConstants, type ScenarioParameters } from '../../../../types/ScenarioParameters';
 
 export default function ScenarioParameters() {
 
-    // parameters states
-    //
-    const [protocol, setProtocol] = useState<'PRoPHET' | 'Epidemic'>(DEFAULT_PROTOCOL);
-    const [heartbeatsDelay, setHeartbeatsDelay] = useState<number>(DEF_HEARTBEATS);
-    const [hops, setHops] = useState<number>(MAX_HOPS);
-    const [bufferCap, setBufferCap] = useState<number>(MAX_CAP);
-    const [range, setRange] = useState<number>(DEFAULT_RANGE);
-    const [minDelay, setMinDelay] = useState<number>(MIN_DELAY);
-    const [maxDelay, setMaxDelay] = useState<number>(MAX_DELAY);
+    const { pkg, updatePkg, updateScenarioParams } = useMissionPkgContext(); // use mission package context
+    const scenarioParams: ScenarioParameters = pkg.scenarioParams ?? DefaultScenarioParams;
 
     // state to hold a number and change it on reset to 
     // make react re-render all input tags on a reset click
@@ -48,13 +16,10 @@ export default function ScenarioParameters() {
     // reset click handler
     //
     const onReset = () => {
-        setProtocol(DEFAULT_PROTOCOL);
-        setHeartbeatsDelay(DEF_HEARTBEATS)
-        setHops(MAX_HOPS);
-        setBufferCap(MAX_CAP);
-        setRange(DEFAULT_RANGE);
-        setMinDelay(MIN_DELAY);
-        setMaxDelay(MAX_DELAY);
+        // reset params to defaults
+        updatePkg('scenarioParams', DefaultScenarioParams);
+
+        // reset inputs
         setResetKey(prevKey => prevKey + 1);
     }
 
@@ -115,14 +80,14 @@ export default function ScenarioParameters() {
                         {/* protocol switch */}
                         <div className='protocol-switch-container'>
                             <button
-                                className={`protocol-switch-btn ${protocol === 'PRoPHET' ? 'active' : ''}`}
-                                onClick={() => setProtocol('PRoPHET')}>
+                                className={`protocol-switch-btn ${scenarioParams.routingProtocol === ScenarioParamsConstants.PRoPHET ? 'active' : ''}`}
+                                onClick={() => updateScenarioParams('routingProtocol', ScenarioParamsConstants.PRoPHET)}>
                                 PRoPHET
                             </button>
 
                             <button
-                                className={`protocol-switch-btn ${protocol === 'Epidemic' ? 'active' : ''}`}
-                                onClick={() => setProtocol('Epidemic')}>
+                                className={`protocol-switch-btn ${scenarioParams.routingProtocol === ScenarioParamsConstants.Epidemic ? 'active' : ''}`}
+                                onClick={() => updateScenarioParams('routingProtocol', ScenarioParamsConstants.Epidemic)}>
                                 Epidemic
                             </button>
                         </div>
@@ -137,10 +102,10 @@ export default function ScenarioParameters() {
                             <div className='input-wrapper'>
                                 <input
                                     type='number'
-                                    placeholder={`e.g. ${DEF_HEARTBEATS}`}
-                                    min={MIN_HEARTBEATS}
-                                    max={MAX_HEARTBEATS}
-                                    onChange={(e) => setHeartbeatsDelay(e.target.value === '' ? DEF_HEARTBEATS : Number(e.target.value))} />
+                                    placeholder={`e.g. ${ScenarioParamsConstants.DEF_HEARTBEATS}`}
+                                    min={ScenarioParamsConstants.MIN_HEARTBEATS}
+                                    max={ScenarioParamsConstants.MAX_HEARTBEATS}
+                                    onChange={(e) => updateScenarioParams('heartbeatsDelay', e.target.value === '' ? ScenarioParamsConstants.DEF_HEARTBEATS : Number(e.target.value))} />
 
                                 <span className='input-units'>ms</span>
                             </div>
@@ -157,10 +122,10 @@ export default function ScenarioParameters() {
                             <div className='input-wrapper'>
                                 <input
                                     type='number'
-                                    placeholder={`e.g. ${MAX_HOPS}`}
-                                    min={MIN_HOPS}
-                                    max={MAX_HOPS}
-                                    onChange={(event) => setHops(event.target.value === '' ? MAX_HOPS : Number(event.target.value))} />
+                                    placeholder={`e.g. ${ScenarioParamsConstants.MAX_HOPS}`}
+                                    min={ScenarioParamsConstants.MIN_HOPS}
+                                    max={ScenarioParamsConstants.MAX_HOPS}
+                                    onChange={(event) => updateScenarioParams('maxPacketHops', event.target.value === '' ? ScenarioParamsConstants.MAX_HOPS : Number(event.target.value))} />
 
                                 <span className='input-units'>hops</span>
                             </div>
@@ -177,10 +142,10 @@ export default function ScenarioParameters() {
                             <div className='input-wrapper'>
                                 <input
                                     type='number'
-                                    placeholder={`e.g. ${MAX_CAP}`}
-                                    min={MIN_CAP}
-                                    max={MAX_CAP}
-                                    onChange={event => setBufferCap(event.target.value === '' ? MAX_CAP : Number(event.target.value))} />
+                                    placeholder={`e.g. ${ScenarioParamsConstants.MAX_CAP}`}
+                                    min={ScenarioParamsConstants.MIN_CAP}
+                                    max={ScenarioParamsConstants.MAX_CAP}
+                                    onChange={event => updateScenarioParams('packetBufferCap', event.target.value === '' ? ScenarioParamsConstants.MAX_CAP : Number(event.target.value))} />
 
                                 <span className='input-units'>pkt</span>
                             </div>
@@ -212,16 +177,16 @@ export default function ScenarioParameters() {
                                 <input
                                     type="range"
                                     className="range-slidebar"
-                                    min={MIN_RANGE}
-                                    max={MAX_RANGE}
-                                    value={range}
-                                    onChange={(event) => setRange(event.target.value === '' ? DEFAULT_RANGE : Number(event.target.value))}
+                                    min={ScenarioParamsConstants.MIN_RANGE}
+                                    max={ScenarioParamsConstants.MAX_RANGE}
+                                    value={scenarioParams.maxRadioRange}
+                                    onChange={(event) => updateScenarioParams('maxRadioRange', event.target.value === '' ? ScenarioParamsConstants.DEFAULT_RANGE : Number(event.target.value))}
                                 />
 
                                 {/* range indicators */}
                                 <div className='range-thresholds-wrapper'>
-                                    <span className='range-threshold'>{MIN_RANGE}m</span>
-                                    <span className='range-threshold'>{MAX_RANGE}m</span>
+                                    <span className='range-threshold'>{ScenarioParamsConstants.MIN_RANGE}m</span>
+                                    <span className='range-threshold'>{ScenarioParamsConstants.MAX_RANGE}m</span>
                                 </div>
                             </div>
 
@@ -229,10 +194,10 @@ export default function ScenarioParameters() {
                             <div className='input-wrapper' style={{ 'width': '75px' }}>
                                 <input
                                     type="number"
-                                    min={MIN_RANGE}
-                                    max={MAX_RANGE}
-                                    onChange={(event) => setRange(event.target.value === '' ? DEFAULT_RANGE : Number(event.target.value))}
-                                    placeholder={`${DEFAULT_RANGE}`} />
+                                    min={ScenarioParamsConstants.MIN_RANGE}
+                                    max={ScenarioParamsConstants.MAX_RANGE}
+                                    onChange={(event) => updateScenarioParams('maxRadioRange', event.target.value === '' ? ScenarioParamsConstants.DEFAULT_RANGE : Number(event.target.value))}
+                                    placeholder={`${scenarioParams.maxRadioRange}`} />
 
                                 <span className='input-units'>m</span>
                             </div>
@@ -250,10 +215,13 @@ export default function ScenarioParameters() {
                                 <div className='input-wrapper' style={{ 'width': '75px' }}>
                                     <input
                                         type='number'
-                                        min={MIN_DELAY}
-                                        max={MAX_DELAY - 1}
-                                        onChange={(event) => setMinDelay(event.target.value === '' ? MIN_DELAY : Number(event.target.value))}
-                                        placeholder={`${MIN_DELAY}`} />
+                                        min={ScenarioParamsConstants.MIN_DELAY}
+                                        max={ScenarioParamsConstants.MAX_DELAY - 1}
+                                        onChange={(event) => updateScenarioParams('packetDelayRange', {
+                                            ...scenarioParams.packetDelayRange,
+                                            min: event.target.value === '' ? ScenarioParamsConstants.MIN_DELAY : Number(event.target.value),
+                                        })}
+                                        placeholder={`${ScenarioParamsConstants.MIN_DELAY}`} />
 
                                     <span className='input-units'>ms</span>
                                 </div>
@@ -265,10 +233,13 @@ export default function ScenarioParameters() {
                                 <div className='input-wrapper' style={{ 'width': '75px' }}>
                                     <input
                                         type='number'
-                                        min={minDelay + 1}
-                                        max={MAX_DELAY}
-                                        onChange={(event) => setMaxDelay(event.target.value === '' ? MAX_DELAY : Number(event.target.value))}
-                                        placeholder={`${MAX_DELAY}`} />
+                                        min={scenarioParams.packetDelayRange.min + 1}
+                                        max={ScenarioParamsConstants.MAX_DELAY}
+                                        onChange={(event) => updateScenarioParams('packetDelayRange', {
+                                            ...scenarioParams.packetDelayRange,
+                                            max: event.target.value === '' ? ScenarioParamsConstants.MAX_DELAY : Number(event.target.value)
+                                        })}
+                                        placeholder={`${ScenarioParamsConstants.MAX_DELAY}`} />
 
                                     <span className='input-units'>ms</span>
                                 </div>

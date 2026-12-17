@@ -47,7 +47,7 @@ export default function DemWindow() {
                             <input
                                 ref={fileInputRef}
                                 type='file'
-                                accept='.dem'
+                                accept='.dt*'
                                 style={{ display: 'none' }}
                                 onChange={(event) => handleFileInput(event)} />
 
@@ -56,7 +56,7 @@ export default function DemWindow() {
                             </button>
 
                             <span className='dem-window-msg'>
-                                Upload .dem File
+                                Upload .dted File
                             </span>
                         </div>
                     }

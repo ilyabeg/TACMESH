@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { UserRole, UserStatus, type ForceUser } from '../../../../types/ForceUser';
 import '../../../styles/main-section/users-section/forceList.css';
 import { FilterOption } from './Filter';
+import { MissionPkgContext } from '../../../App';
 
 // roles by the filter record definitions to 
 // filter out the unselected roles
@@ -19,6 +20,8 @@ export interface ForceListProps {
 
 export default function ForceList({ filter }: ForceListProps) {
 
+    const pkgContext = useContext(MissionPkgContext); // use mission package context
+
     // temporary users design for testing
     //
     const createTempUsers = (): ForceUser[] => {
@@ -29,7 +32,6 @@ export default function ForceList({ filter }: ForceListProps) {
             ecdsaKey: 'p1k2v5n2c3m8',
             status: UserStatus.ISSUED
         }
-
         const user2: ForceUser = {
             id: 'Node-02',
             role: UserRole.MEDIC,
@@ -37,7 +39,6 @@ export default function ForceList({ filter }: ForceListProps) {
             ecdsaKey: 'p1k2v5n2c3m8',
             status: UserStatus.ISSUED
         }
-
         const user3: ForceUser = {
             id: 'Node-03',
             role: UserRole.COMMANDER,
@@ -45,12 +46,14 @@ export default function ForceList({ filter }: ForceListProps) {
             ecdsaKey: 'p1k2v5n2c3m8',
             status: UserStatus.UNISSUED
         }
-
         return [user1, user2, user3];
     }
 
-    // force list state
-    const [force, setForce] = useState<ForceUser[]>(createTempUsers());
+    // add the new users on first render
+    //
+    useEffect(() => {
+        pkgContext?.updatePkg('users', createTempUsers());
+    }, []);
 
     return (
         <div className="force-list-container">
@@ -66,7 +69,7 @@ export default function ForceList({ filter }: ForceListProps) {
                 </thead>
 
                 <tbody>
-                    {force
+                    {pkgContext?.pkg.users
                         .filter((user) => filter === FilterOption.All || FilterRoles[filter] === user.role)
                         .map((user) => (
                             <tr key={user.id}>

@@ -3,33 +3,30 @@ import Header from './components/Header.tsx'
 import PackageFields from './components/fields/PackageFields.tsx'
 import PackageDetails from './components/details/PackageDetails.tsx'
 import MainBody from './components/main-section/MainBody.tsx'
-import { createContext, useState } from 'react'
-import type { MissionPackage } from '../types/MissionPackage.ts'
-import { DefaultPackage } from '../types/MissionPackage.ts'
-
-// mission package context type definition
-//
-export interface PkgContext {
-  pkg: MissionPackage,
-  updatePkg: <k extends keyof MissionPackage>(key: k, newField: MissionPackage[k]) => void
-}
+import { createContext, useContext } from 'react'
+import useMissionPackage, { type useMissionPkg } from './hooks/useMissionPackage.hook.ts'
 
 // mission packag context to let child compoents edit
 // the mission package object
 //
-export const MissionPkgContext = createContext<PkgContext | null>(null);
+export const MissionPkgContext = createContext<useMissionPkg | null>(null);
+
+// small hook to use the pkg context anywhere with a null check
+//
+export const useMissionPkgContext = () => {
+  const pkgContext = useContext(MissionPkgContext);
+
+  if (!pkgContext)
+    throw new Error('Package context was null');
+
+  return pkgContext;
+}
 
 function App() {
 
-  // mission package state
+  // get mission package state via mission package hook
   //
-  const [missionPkg, setMissionPkg] = useState<MissionPackage>(DefaultPackage);
-
-  // helper to update the mission package through the child components
-  //
-  function updatePackage<k extends keyof MissionPackage>(key: k, newValue: MissionPackage[k]) {
-    setMissionPkg(previousFileds => ({ ...previousFileds, [key]: newValue }));
-  }
+  const missionPkg = useMissionPackage();
 
   return (
     <div className="app-container">
@@ -38,7 +35,8 @@ function App() {
 
       <div className='main-grid-container'>
 
-        <MissionPkgContext value={{ pkg: missionPkg, updatePkg: updatePackage }}>
+        {/* provide mission package context to childs */}
+        <MissionPkgContext value={missionPkg}>
 
           <PackageFields />
           <MainBody />

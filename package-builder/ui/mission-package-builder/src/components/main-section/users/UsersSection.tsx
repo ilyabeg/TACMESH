@@ -1,14 +1,22 @@
 import Filter, { FilterOption } from "./Filter";
 import '../../../styles/main-section/users-section/usersSection.css';
 import ForceList from "./ForceList";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Plus } from 'lucide-react';
 import { Info } from 'lucide-react';
+import { UserRole } from "../../../../types/ForceUser";
+import { MissionPkgContext } from "../../../App";
 
 export default function UsersSection() {
 
+    const pkgContext = useContext(MissionPkgContext); // use mission package context
+
     // selected filter state
     const [selectedFilter, setFilter] = useState<FilterOption>(FilterOption.All);
+
+    // total commanders in the force
+    //
+    const totalCommander = pkgContext?.pkg.users.filter(u => u.role === UserRole.COMMANDER).length;
 
     return (
         <div className="users-section-container">
@@ -29,10 +37,12 @@ export default function UsersSection() {
                 <ForceList filter={selectedFilter} />
             </div>
 
-            <div className="info-container">
-                <Info className="icon info" />
-                <span className="info-msg">At least 1 Commander role must be set.</span>
-            </div>
+            {totalCommander && !(totalCommander > 0) &&
+                <div className="info-container">
+                    <Info className="icon info" />
+                    <span className="info-msg">At least 1 Commander role must be set.</span>
+                </div>
+            }
 
         </div>
     );

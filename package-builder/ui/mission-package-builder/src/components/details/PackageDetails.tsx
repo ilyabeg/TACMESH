@@ -45,7 +45,6 @@ export default function PackageDetails() {
 
                 <div className='details-bottom-container'>
                     <Checklist />
-                    <span className='details-msg'>Message</span>
                 </div>
 
             </div>

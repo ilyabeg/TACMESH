@@ -72,13 +72,3 @@
     justify-content: space-between;
     height: 100%;
 }
-
-.details-msg {
-    border: solid 1.5px var(--border);
-    border-radius: 12px;
-    height: 50px;
-
-    font-family: var(--code);
-    font-size: 12px;
-    text-align: center;
-}

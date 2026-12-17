@@ -1,5 +1,5 @@
 import type { ForceUser } from './ForceUser';
-import type { ScenarioParameters } from './ScenarioParameters';
+import { DefaultScenarioParams, type ScenarioParameters } from './ScenarioParameters';
 
 // point on map definition
 //
@@ -35,5 +35,5 @@ export const DefaultPackage: MissionPackage = {
     signature: new Uint8Array(),
     hostilePoints: [],
     hostilesViewshed: null,
-    scenarioParams: null
+    scenarioParams: DefaultScenarioParams
 }
