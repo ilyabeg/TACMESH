@@ -1,8 +1,8 @@
-import { useContext, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { UserRole, UserStatus, type ForceUser } from '../../../../types/ForceUser';
 import '../../../styles/main-section/users-section/forceList.css';
 import { FilterOption } from './Filter';
-import { MissionPkgContext } from '../../../App';
+import { useMissionPkgContext } from '../../../App';
 
 // roles by the filter record definitions to 
 // filter out the unselected roles
@@ -20,7 +20,7 @@ export interface ForceListProps {
 
 export default function ForceList({ filter }: ForceListProps) {
 
-    const pkgContext = useContext(MissionPkgContext); // use mission package context
+    const { pkg, updatePkg } = useMissionPkgContext(); // use mission package context
 
     // temporary users design for testing
     //
@@ -52,7 +52,7 @@ export default function ForceList({ filter }: ForceListProps) {
     // add the new users on first render
     //
     useEffect(() => {
-        pkgContext?.updatePkg('users', createTempUsers());
+        updatePkg('users', createTempUsers());
     }, []);
 
     return (
@@ -69,7 +69,7 @@ export default function ForceList({ filter }: ForceListProps) {
                 </thead>
 
                 <tbody>
-                    {pkgContext?.pkg.users
+                    {pkg.users
                         .filter((user) => filter === FilterOption.All || FilterRoles[filter] === user.role)
                         .map((user) => (
                             <tr key={user.id}>

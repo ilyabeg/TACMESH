@@ -1,0 +1,28 @@
+/* 
+   declaring the elevationa shade colors.
+   each shade corresponds to a percentage of elevation,
+   from the total elevation.
+
+   for example, if the max height is 100 meters,
+   that means every other point on the elevation model
+   is < 100m.
+   each point's elevation can correspond to a percentage
+   of the total elevation. if point X is at 50m elevation,
+   his percentage of the total elevation is 50% because
+   the highest point is at 100m (which is 100%).
+
+   then point X's color will be shade-50% (sh-50p).
+    */
+:root {
+    --sh-0p: rgb(178, 245, 255);
+    --sh-10p: rgb(54, 1, 145);
+    --sh-20p: rgb(65, 83, 253);
+    --sh-30p: rgb(39, 226, 229);
+    --sh-40p: rgb(49, 206, 119);
+    --sh-50p: rgb(77, 255, 57);
+    --sh-60p: rgb(255, 241, 39);
+    --sh-70p: rgb(251, 132, 14);
+    --sh-80p: rgba(209, 72, 23, 0.88);
+    --sh-90p: rgba(239, 15, 15, 0.8);
+    --sh-100p: rgba(150, 3, 3, 0.8);
+}

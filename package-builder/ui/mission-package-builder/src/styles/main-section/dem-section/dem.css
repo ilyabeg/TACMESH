@@ -9,11 +9,19 @@
     padding: 8px 14px;
 }
 
+/* top header area */
+.dem-header-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
 /* title area */
 .dem-title-container {
     display: flex;
     flex-direction: row;
-    justify-content: left;
+    justify-content: flex;
     align-items: center;
 }
 
@@ -31,6 +39,24 @@
     font-size: medium;
     color: var(--text-black);
     letter-spacing: -0.3px;
+}
+
+/* clear map btn & icon */
+.clear-map-btn {
+    background-color: transparent;
+    transition: all 0.2s ease-in-out;
+    border-radius: 8px;
+    padding: 4px 6px;
+    margin: 0;
+}
+
+.clear-map-btn:hover {
+    background-color: var(--subtle-gray);
+    opacity: 70%;
+}
+
+.icon.clear-map {
+    color: var(--text-dark-gray);
 }
 
 /* map window area */

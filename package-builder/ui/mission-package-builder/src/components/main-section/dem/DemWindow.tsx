@@ -1,7 +1,10 @@
 import '../../../styles/main-section/dem-section/dem.css';
 import { FolderPlusCorner } from 'lucide-react';
+import { Trash } from 'lucide-react';
 import { Map } from 'lucide-react';
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useRef, type ChangeEvent } from 'react';
+import { useMissionPkgContext } from '../../../App';
+import ElevationMap from './ElevationMap';
 
 export default function DemWindow() {
 
@@ -9,9 +12,8 @@ export default function DemWindow() {
     //
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-    // dem file state
-    //
-    const [demFile, setDemFile] = useState<File | null>(null);
+    const { pkg, updatePkg } = useMissionPkgContext(); // access mission package context
+    const demFile: File | null = pkg.demFile;
 
     // file input handler
     //
@@ -22,7 +24,7 @@ export default function DemWindow() {
         const file: File | undefined = event.target.files?.[0];
         if (!file) return;
 
-        setDemFile(demFile);
+        updatePkg('demFile', file); // set new file
     }
 
     return (
@@ -32,22 +34,34 @@ export default function DemWindow() {
             </div>
 
             <div className="dem-section-container">
-                <div className="dem-title-container">
-                    <Map className='icon dem-map' />
+                <div className="dem-header-container">
 
-                    <span className='dem-title'>
-                        Terrain DEM Preview - Rescue Point S & Hostile Viewshed
-                    </span>
+                    <div className='dem-title-container'>
+                        <Map className='icon dem-map' />
+
+                        <span className='dem-title'>
+                            Terrain DEM Preview - Rescue Point S & Hostile Viewshed
+                        </span>
+                    </div>
+
+                    {demFile &&
+                        <button className='clear-map-btn' onClick={() => updatePkg('demFile', null)}>
+                            <Trash className="icon clear-map" />
+                        </button>
+                    }
+
                 </div>
 
                 <div className={`dem-window ${demFile ? 'filled' : 'empty'}`}>
+
+                    {demFile && <ElevationMap demFile={demFile} />}
 
                     {!demFile &&
                         <div className='missing-map-container'>
                             <input
                                 ref={fileInputRef}
                                 type='file'
-                                accept='.dt*'
+                                accept='.dt2'
                                 style={{ display: 'none' }}
                                 onChange={(event) => handleFileInput(event)} />
 
@@ -56,7 +70,7 @@ export default function DemWindow() {
                             </button>
 
                             <span className='dem-window-msg'>
-                                Upload .dted File
+                                Upload .dt2 File
                             </span>
                         </div>
                     }
