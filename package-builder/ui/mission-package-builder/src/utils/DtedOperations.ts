@@ -264,9 +264,9 @@ export function createElivationImage(
 
         // keep between 0-10
         const shadeIndex = Math.min(
-            MinShadeIndx,
+            MaxShadeIndx,
             Math.max(
-                MaxShadeIndx,
+                MinShadeIndx,
                 Math.round(percentage / 10)
             )
         );
