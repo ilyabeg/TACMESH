@@ -198,3 +198,89 @@ export function getElevationPercentage(
     // return percentage
     return ((elevation - minElevation) / elevationSpan) * 100;
 }
+
+// rgba shades based on css
+//
+type Rgba = [number, number, number, number];
+const ElevationShades: Rgba[] = [
+    [178, 245, 255, 255], // --sh-0p
+    [54, 1, 145, 255], // --sh-10p
+    [65, 83, 253, 255], // --sh-20p
+    [39, 226, 229, 255], // --sh-30p
+    [49, 206, 119, 255], // --sh-40p
+    [77, 255, 57, 255], // --sh-50p
+    [255, 241, 39, 255], // --sh-60p
+    [251, 132, 14, 255], // --sh-70p
+    [209, 72, 23, 224], // --sh-80p
+    [239, 15, 15, 204], // --sh-90p
+    [150, 3, 3, 204], // --sh-100p
+];
+
+// keeps the shade percents in the array range
+//
+const MinShadeIndx = 0;
+const MaxShadeIndx = 10;
+
+// method to iterate through the elevation array and turn it into 
+// an image with the elevation shadess
+//
+export function createElivationImage(
+    elevationArr: Int16Array,
+    minElevation: number,
+    maxElevation: number,
+    rows: number,
+    cols: number
+): string {
+
+    // create canvas element
+    //
+    const canvas = document.createElement('canvas');
+    canvas.height = rows;
+    canvas.width = cols;
+
+    // get the canvas context & img data to paint on
+    //
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Could not get 2D canvas context');
+
+    // creates an empty pixel buffer the size of the map
+    const imgData = ctx.createImageData(cols, rows);
+
+    for (let i = 0; i < elevationArr.length; i++) {
+
+        const elevation = elevationArr[i];
+        const pixelStart = i * 4;
+
+        // light bg for missing data (0% shade)
+        if (elevation === MissingPlaceHolder) {
+            imgData.data[pixelStart + 3] = 0;
+            continue;
+        }
+
+        // get elevation percentage, shade array index and 
+        // corrisponding elevation shade
+        //
+        const percentage = getElevationPercentage(elevation, minElevation, maxElevation);
+
+        // keep between 0-10
+        const shadeIndex = Math.min(
+            MinShadeIndx,
+            Math.max(
+                MaxShadeIndx,
+                Math.round(percentage / 10)
+            )
+        );
+        const [r, g, b, a]: Rgba = ElevationShades[shadeIndex];
+
+        // write the colors to the raw canvas imgData pixels
+        //
+        imgData.data[pixelStart] = r;
+        imgData.data[pixelStart + 1] = g;
+        imgData.data[pixelStart + 2] = b;
+        imgData.data[pixelStart + 3] = a;
+    }
+    // write the image data at 0,0 on the canvas (top left corner)
+    //
+    ctx.putImageData(imgData, 0, 0);
+    return canvas.toDataURL('image/png'); // return image for leafleat 
+}

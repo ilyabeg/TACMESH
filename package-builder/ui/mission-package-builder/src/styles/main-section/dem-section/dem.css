@@ -78,6 +78,7 @@
 
 .dem-window.filled {
     border: solid 1.5px var(--border-light);
+    overflow: hidden;
 }
 
 /* missing map middle part design */
