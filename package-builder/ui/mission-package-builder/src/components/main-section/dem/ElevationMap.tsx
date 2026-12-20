@@ -1,7 +1,27 @@
 import { useEffect, useRef } from "react";
 import { getDtedBytes, pullOriginAndDimensions, getElevationsData, createElivationImage } from "../../../utils/DtedOperations";
 import 'leaflet/dist/leaflet.css';
-import L from 'leaflet';
+import L, { Marker, type LatLngBoundsExpression, type LatLngExpression, type LeafletMouseEvent } from 'leaflet';
+import { useMissionPkgContext } from "../../../App";
+import { MapPin } from 'lucide-react';
+import { renderToStaticMarkup } from "react-dom/server";
+
+// create rescue point custom icon 
+//
+const rescueIcon = L.divIcon({
+    html: renderToStaticMarkup(
+        <MapPin
+            size={32}
+            fill="#8c22c5" // solid fill color
+            color="#20052e" // border color
+            strokeWidth={2}
+            style={{ filter: 'drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4))' }}
+        />
+    ),
+    className: '',        // removes Leaflet's default white square background
+    iconSize: [32, 32], // [width, height] pixels
+    iconAnchor: [16, 32] // bottom-center tip touches the click point
+});
 
 export interface ElevationMapProps {
     demFile: File
@@ -13,6 +33,8 @@ const IsraelLon = 35.0;
 const IsraelZoom = 9;
 
 export default function ElevationMap({ demFile }: ElevationMapProps) {
+
+    const { pkg, updatePkg } = useMissionPkgContext(); // access mission package context
 
     const divRef = useRef<HTMLDivElement | null>(null); // div container ref
 
@@ -49,19 +71,20 @@ export default function ElevationMap({ demFile }: ElevationMapProps) {
 
     useEffect(() => {
         async function loadElevationModel() {
+            if (!mapRef.current) return;
 
             // pull all file info
             //
             const fileBytes: ArrayBuffer = await getDtedBytes(demFile);
+            if (!mapRef.current) return; // re-check in case use clicked mid load
+
             const { ogLat, ogLon, rows, cols } = pullOriginAndDimensions(fileBytes);
             const { minElevation, maxElevation, elevationArr } = getElevationsData(fileBytes, rows, cols);
 
             // create the elevation colored image url
             //
             const elevationImgUrl: string = createElivationImage(elevationArr, minElevation, maxElevation, rows, cols);
-
             const map = mapRef.current; // get map object
-            if (!map) return;
 
             // set map bounds.
             // every .dt2 tile spans exactly 1 degree x 1 degree, 
@@ -72,26 +95,89 @@ export default function ElevationMap({ demFile }: ElevationMapProps) {
                 [ogLat + 1, ogLon + 1]
             ];
 
-            // set the image overlay on the map object and bind the map
-            //
-            imgOverlayRef.current?.remove(); // remove prev img overlay just in case
-            imgOverlayRef.current = L.imageOverlay(elevationImgUrl, mapBounds).addTo(map);
-
-            // set the exact zoom to fill the whole window
-            //
-            const boundsObj = L.latLngBounds(mapBounds);
-            const coverZoom = map.getBoundsZoom(boundsObj, true);
-
-            map.setMinZoom(coverZoom); // can't zoom out into gray space
-            map.setMaxBounds(boundsObj); // can't drag past any of the 4 edges
-            map.setView(boundsObj.getCenter(), coverZoom); // center & fill immediately
+            // set img overlay, rescue point, and bind map
+            // 
+            imgOverlayRef.current = setImgOverlay(map, elevationImgUrl, imgOverlayRef.current, mapBounds);
+            bindMapBorders(map, mapBounds);
         }
         // execute function
         loadElevationModel();
 
     }, [demFile]);
 
+    // effect to add click handler to the map 
+    //
+    useEffect(() => {
+        if (!mapRef.current) return;
+
+        function onMapClick(e: LeafletMouseEvent) {
+            // set the marker as the rescue point
+            updatePkg('rescuePoint', { x: e.latlng.lat, y: e.latlng.lng });
+        }
+
+        // set click handler
+        const map: L.Map = mapRef.current;
+        map.on('click', onMapClick);
+
+        // remove click handler on re-render
+        return () => {
+            map.off('click', onMapClick);
+        };
+    }, []);
+
+    // effect to add rescue point marker whenever the 
+    // rescue point changes
+    //
+    useEffect(() => {
+        const map = mapRef.current;
+        const rescuePoint = pkg.rescuePoint;
+
+        if (!map || !rescuePoint) return;
+
+        // create icon for the marker
+        // const markerIcon = new LeafIcon();
+
+        // add marker to map
+        const marker = new Marker([rescuePoint?.x, rescuePoint?.y], { icon: rescueIcon }).addTo(map);
+
+        // remove marker when rescue point is deleted
+        return () => {
+            marker.remove();
+        };
+    }, [pkg.rescuePoint]);
+
     return (
         <div ref={divRef} style={{ 'width': '100%', 'height': '100%' }} />
     );
+}
+
+// --- map helpers ---
+
+// helper to set the elevation image overlay on the map
+//
+function setImgOverlay(
+    map: L.Map,
+    elevationImgUrl: string,
+    imgOverlay: L.ImageOverlay | null,
+    mapBounds: LatLngBoundsExpression
+): L.ImageOverlay {
+    // set the image overlay on the map object and bind the map
+    //
+    imgOverlay?.remove(); // remove prev img overlay just in case
+    return imgOverlay = L.imageOverlay(elevationImgUrl, mapBounds).addTo(map);
+}
+
+// helper to bind the leaflet map to the elevation map
+// image borders
+//
+function bindMapBorders(map: L.Map, mapBounds: LatLngExpression[]) {
+
+    // set the exact zoom to fill the whole window
+    //
+    const boundsObj = L.latLngBounds(mapBounds);
+    const coverZoom = map.getBoundsZoom(boundsObj, true);
+
+    map.setMinZoom(coverZoom); // can't zoom out into gray space
+    map.setMaxBounds(boundsObj); // can't drag past any of the 4 edges
+    map.setView(boundsObj.getCenter(), coverZoom); // center & fill immediately
 }

@@ -5,6 +5,7 @@ import { Map } from 'lucide-react';
 import { useRef, type ChangeEvent } from 'react';
 import { useMissionPkgContext } from '../../../App';
 import ElevationMap from './ElevationMap';
+import RescueInput from '../rescue/RescueInput';
 
 export default function DemWindow() {
 
@@ -33,6 +34,17 @@ export default function DemWindow() {
                 <h2 className="body-title">Digital Elevation Model</h2>
             </div>
 
+            {demFile &&
+                <div className="map-points-container">
+                    {/* rescue point input */}
+                    <RescueInput />
+
+                    {/* hostile points input */}
+
+                </div>
+
+            }
+
             <div className="dem-section-container">
                 <div className="dem-header-container">
 
@@ -45,7 +57,11 @@ export default function DemWindow() {
                     </div>
 
                     {demFile &&
-                        <button className='clear-map-btn' onClick={() => updatePkg('demFile', null)}>
+                        <button className='clear-map-btn' onClick={() => {
+                            updatePkg('demFile', null);
+                            updatePkg('rescuePoint', null);
+                            updatePkg('hostilePoints', null);
+                        }}>
                             <Trash className="icon clear-map" />
                         </button>
                     }

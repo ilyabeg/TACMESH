@@ -1,0 +1,91 @@
+@import '../../index.css';
+
+.rescue-point-container {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+/* mandatory text msg */
+.mandatory-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background-color: var(--missing);
+    border-radius: 999px;
+    padding: 0 6px;
+    margin-right: 6px;
+    height: 20px;
+}
+
+.mandatory-text {
+    color: var(--dark-red-text);
+    font-family: var(--sans);
+    font-weight: 500;
+    font-size: x-small;
+    letter-spacing: -0.3px;
+}
+
+/* title */
+.rescue-point-title {
+    color: var(--text-white);
+    font-family: var(--sans);
+    font-size: medium;
+    letter-spacing: -0.3px;
+}
+
+/* point display */
+.rescue-point-display {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+
+    background-color: transparent;
+    border: solid 1.5px var(--border-light);
+    border-radius: 8px;
+    margin: 0 8px;
+    padding: 0 6px;
+    gap: 4px;
+}
+
+.rescue-axis {
+    color: var(--text-white);
+    font-family: var(--code);
+    font-size: smaller;
+}
+
+.rescue-axis-val {
+    color: var(--border-lighter);
+    font-family: var(--code);
+    font-size: smaller;
+}
+
+/* info */
+.rescue-info-container {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.icon.info {
+    height: 18px;
+    width: 18px;
+}
+
+.rescue-info {
+    color: var(--text-white);
+    font-family: var(--sans);
+    font-size: medium;
+    letter-spacing: -0.3px;
+}
+
+/* delete btn */
+.delete-rescue-btn {
+    background-color: transparent;
+    width: 100%;
+}

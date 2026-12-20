@@ -9,6 +9,14 @@
     padding: 8px 14px;
 }
 
+/* map points input area */
+.map-points-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+}
+
 /* top header area */
 .dem-header-container {
     display: flex;
