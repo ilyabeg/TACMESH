@@ -30,7 +30,12 @@ export default function ElevationMap({ demFile }: ElevationMapProps) {
         // create the map centered on israel,
         // and set the map ref
         //
-        const map = L.map(divRef.current).setView([IsraelLat, IsraelLon], IsraelZoom);
+        const map = L.map(divRef.current, {
+            attributionControl: false, // removes the "Leaflet" watermark
+            maxBoundsViscosity: 1.0, // wall at the map borders so no drag to gray area
+            zoomSnap: 0, // allows exact zoom so there is no gray
+            zoomDelta: 0.5, // smooth +/- button zoom
+        }).setView([IsraelLat, IsraelLon], IsraelZoom);
         mapRef.current = map;
 
         // cleanup: reset everything
@@ -71,7 +76,15 @@ export default function ElevationMap({ demFile }: ElevationMapProps) {
             //
             imgOverlayRef.current?.remove(); // remove prev img overlay just in case
             imgOverlayRef.current = L.imageOverlay(elevationImgUrl, mapBounds).addTo(map);
-            map.fitBounds(mapBounds)
+
+            // set the exact zoom to fill the whole window
+            //
+            const boundsObj = L.latLngBounds(mapBounds);
+            const coverZoom = map.getBoundsZoom(boundsObj, true);
+
+            map.setMinZoom(coverZoom); // can't zoom out into gray space
+            map.setMaxBounds(boundsObj); // can't drag past any of the 4 edges
+            map.setView(boundsObj.getCenter(), coverZoom); // center & fill immediately
         }
         // execute function
         loadElevationModel();
