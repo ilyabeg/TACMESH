@@ -1,43 +1,59 @@
-@import '../../index.css';
+@import '../../../index.css';
 
-.rescue-point-container {
+.point-input-container {
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: flex-start;
 }
 
-/* mandatory text msg */
-.mandatory-box {
+/* requirement text box */
+.requirement-box {
     display: flex;
     align-items: center;
     justify-content: center;
+    background-color: var(--border-lighter);
 
-    background-color: var(--missing);
     border-radius: 999px;
     padding: 0 6px;
     margin-right: 6px;
     height: 20px;
+    width: 70px;
 }
 
-.mandatory-text {
-    color: var(--dark-red-text);
+/* mandatory box container */
+.requirement-box.mandatory {
+    background-color: var(--missing);
+}
+
+/* general requirement text */
+.requirement-text {
     font-family: var(--sans);
-    font-weight: 500;
+    font-weight: 600;
     font-size: x-small;
     letter-spacing: -0.3px;
 }
 
+/* mandatory text msg */
+.requirement-text.mandatory {
+    color: var(--dark-red-text);
+}
+
+/* optional text msg */
+.requirement-text.optional {
+    color: var(--text-dark-gray);
+}
+
 /* title */
-.rescue-point-title {
+.point-input-title {
     color: var(--text-white);
     font-family: var(--sans);
     font-size: medium;
     letter-spacing: -0.3px;
 }
 
-/* point display */
-.rescue-point-display {
+/* point display container */
+.point-input-display-container {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -51,20 +67,19 @@
     gap: 4px;
 }
 
-.rescue-axis {
+/* point input text */
+.point-display-text {
     color: var(--text-white);
     font-family: var(--code);
     font-size: smaller;
 }
 
-.rescue-axis-val {
+.point-display-text.val {
     color: var(--border-lighter);
-    font-family: var(--code);
-    font-size: smaller;
 }
 
 /* info */
-.rescue-info-container {
+.point-input-info-container {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -77,15 +92,20 @@
     width: 18px;
 }
 
-.rescue-info {
+/* info text style */
+.info-text {
     color: var(--text-white);
     font-family: var(--sans);
     font-size: medium;
     letter-spacing: -0.3px;
 }
 
-/* delete btn */
-.delete-rescue-btn {
+.info-text.bold {
+    font-weight: bold;
+}
+
+/* reset/delete point btn */
+.point-input-btn {
     background-color: transparent;
     width: 100%;
 }

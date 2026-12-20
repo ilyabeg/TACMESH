@@ -3,24 +3,49 @@ import { getDtedBytes, pullOriginAndDimensions, getElevationsData, createElivati
 import 'leaflet/dist/leaflet.css';
 import L, { Marker, type LatLngBoundsExpression, type LatLngExpression, type LeafletMouseEvent } from 'leaflet';
 import { useMissionPkgContext } from "../../../App";
-import { MapPin } from 'lucide-react';
+import { MapPin, CircleX } from 'lucide-react';
 import { renderToStaticMarkup } from "react-dom/server";
+
+// icons constants
+//
+const iconHeight = 32; // pixels
+const iconWidth = 32; // px
+
+const iconX = iconWidth / 2; // middle
+const iconY = iconHeight;    // exactly on top of click
 
 // create rescue point custom icon 
 //
 const rescueIcon = L.divIcon({
     html: renderToStaticMarkup(
         <MapPin
-            size={32}
+            size={iconHeight}
             fill="#8c22c5" // solid fill color
-            color="#20052e" // border color
+            color="#520e74" // border color
             strokeWidth={2}
             style={{ filter: 'drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4))' }}
         />
     ),
-    className: '',        // removes Leaflet's default white square background
-    iconSize: [32, 32], // [width, height] pixels
-    iconAnchor: [16, 32] // bottom-center tip touches the click point
+    className: '', // removes Leaflet's default white square background
+    iconSize: [iconWidth, iconHeight],
+    iconAnchor: [iconX, iconY] // bottom center tip touches the click point
+});
+
+// create enemy point custom icon
+//
+const enemyIcon = L.divIcon({
+    html: renderToStaticMarkup(
+        <CircleX
+            size={iconHeight}
+            fill="#c52256" // solid fill color
+            color="#740e0e" // border color
+            strokeWidth={2}
+            style={{ filter: 'drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4))' }}
+        />
+    ),
+    className: '', // removes Leaflet's default white square background
+    iconSize: [iconWidth, iconHeight],
+    iconAnchor: [iconX, iconY]
 });
 
 export interface ElevationMapProps {
@@ -111,19 +136,25 @@ export default function ElevationMap({ demFile }: ElevationMapProps) {
         if (!mapRef.current) return;
 
         function onMapClick(e: LeafletMouseEvent) {
-            // set the marker as the rescue point
+            // set the click as the rescue point
             updatePkg('rescuePoint', { x: e.latlng.lat, y: e.latlng.lng });
         }
+        function onMapRightClick(e: LeafletMouseEvent) {
+            // set the click as the hostile point
+            updatePkg('hostilePoints', [...(pkg.hostilePoints ?? []), { x: e.latlng.lat, y: e.latlng.lng }]);
+        }
 
-        // set click handler
+        // set click handlers
         const map: L.Map = mapRef.current;
         map.on('click', onMapClick);
+        map.on('contextmenu', onMapRightClick);
 
-        // remove click handler on re-render
+        // remove click handlers on re-render
         return () => {
             map.off('click', onMapClick);
+            map.off('contextmenu', onMapRightClick);
         };
-    }, []);
+    }, [pkg.hostilePoints]);
 
     // effect to add rescue point marker whenever the 
     // rescue point changes
@@ -145,6 +176,29 @@ export default function ElevationMap({ demFile }: ElevationMapProps) {
             marker.remove();
         };
     }, [pkg.rescuePoint]);
+
+    // effect to map all the hostile points to the elevation map
+    //
+    useEffect(() => {
+        const map = mapRef.current;
+        const hostiles = pkg.hostilePoints;
+        if (!map || !hostiles) return;
+
+        // map all the hostile points to markers
+        //
+        const markers: Marker[] = [];
+
+        hostiles.forEach(point => {
+            markers.push(new Marker([point.x, point.y], { icon: enemyIcon }).addTo(map));
+        });
+
+        // remove markers on re-render
+        return () => {
+            markers.forEach(marker => {
+                marker.remove();
+            });
+        };
+    }, [pkg.hostilePoints]);
 
     return (
         <div ref={divRef} style={{ 'width': '100%', 'height': '100%' }} />

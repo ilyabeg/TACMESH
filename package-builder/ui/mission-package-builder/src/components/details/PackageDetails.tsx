@@ -19,7 +19,7 @@ export default function PackageDetails() {
     const detailsItems = [
         { label: 'Mission ID', value: pkg?.missionId ? (pkg?.missionId.length > 0 ? pkg?.missionId : missing) : missing },
         { label: 'Version', value: pkg?.version ? pkg?.version.toFixed(1) : missing },
-        { label: 'Public Key', value: pkg?.publicKey ? (pkg?.publicKey.length > 0 ? pkg?.publicKey.toString() : missing) : missing },
+        { label: 'Mission Key', value: pkg?.publicKey ? (pkg?.publicKey.length > 0 ? pkg?.publicKey.toString() : missing) : missing },
         { label: 'DEM', value: pkg?.demFile ? pkg?.demFile.name : missing },
         { label: 'Rescue Point', value: pkg?.rescuePoint ? `${pkg?.rescuePoint.x.toFixed(5)},${pkg?.rescuePoint.y.toFixed(5)}` : missing },
         { label: 'Hostiles', value: pkg?.hostilePoints ? `${pkg?.hostilePoints.length} mapped` : missing }
