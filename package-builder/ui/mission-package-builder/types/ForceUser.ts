@@ -1,4 +1,8 @@
 
+// max user id length
+//
+export const MaxUserIdLength = 16;
+
 // users roles string constants
 //
 export const UserRole = {
@@ -24,4 +28,14 @@ export type ForceUser = {
     ecdsaKey: string,
     ecdhKey: string,
     status: UserStatus
+}
+
+// default user constant
+//
+export const DefaultUser: ForceUser = {
+    id: '',
+    role: UserRole.SOLDIER,
+    ecdsaKey: '',
+    ecdhKey: '',
+    status: UserStatus.UNISSUED
 }

@@ -56,13 +56,31 @@ tr:last-child {
     white-space: nowrap;
 }
 
+/* user id input */
+.user-id-input {
+    width: 100%;
+    border: solid 1px var(--border-lighter);
+    border-radius: 6px;
+    padding: 2px 4px;
+
+    font-family: var(--mono);
+    font-size: small;
+    font-weight: 600;
+    color: var(--text-gray);
+}
+
 /* role and status oval shapes */
 .user-role,
 .user-status {
+    border: none;
     border-radius: 999px;
     padding: 0 8px;
     font-weight: 600;
     letter-spacing: -0.5px;
+}
+
+.user-role:hover {
+    cursor: pointer;
 }
 
 /* user roles */
@@ -81,6 +99,24 @@ tr:last-child {
     color: var(--commander-text);
 }
 
+/* issue key btn */
+.issue-keys-btn {
+    background-color: var(--main-windows-bgs);
+    transition: all 0.25s ease-in-out;
+    border-radius: 8px;
+    height: 25px;
+
+    color: var(--text-gray);
+    font-family: var(--sans);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.issue-keys-btn:hover {
+    background-color: var(--subtle-gray);
+    color: var(--text-black);
+}
+
 /* key issuance status */
 .user-status.issued {
     background-color: var(--ready);
@@ -89,5 +125,29 @@ tr:last-child {
 
 .user-status.unissued {
     background-color: var(--missing);
+    color: var(--red-text);
+}
+
+/* remove user btn */
+.remove-user-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s ease-in-out;
+
+    background-color: var(--main-windows-bg);
+    color: var(--text-gray);
+    font-family: var(--sans);
+    font-weight: 500;
+    white-space: nowrap;
+
+    border-radius: 8px;
+    padding: 4px 8px;
+    width: 100%;
+    height: 25px;
+}
+
+.remove-user-btn:hover {
+    background-color: var(--subtle-red);
     color: var(--red-text);
 }

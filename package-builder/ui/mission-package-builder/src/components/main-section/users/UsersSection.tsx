@@ -1,22 +1,21 @@
 import Filter, { FilterOption } from "./Filter";
 import '../../../styles/main-section/users-section/usersSection.css';
 import ForceList from "./ForceList";
-import { useContext, useState } from "react";
-import { Plus } from 'lucide-react';
-import { Info } from 'lucide-react';
+import { useState } from "react";
+import { Plus, Info } from 'lucide-react';
 import { UserRole } from "../../../../types/ForceUser";
-import { MissionPkgContext } from "../../../App";
+import { useMissionPkgContext } from "../../../App";
+import { DefaultUser } from '../../../../types/ForceUser';
 
 export default function UsersSection() {
 
-    const pkgContext = useContext(MissionPkgContext); // use mission package context
+    const { pkg, updatePkg } = useMissionPkgContext(); // access mission package context
 
     // selected filter state
     const [selectedFilter, setFilter] = useState<FilterOption>(FilterOption.All);
 
     // total commanders in the force
-    //
-    const totalCommander = pkgContext?.pkg.users.filter(u => u.role === UserRole.COMMANDER).length;
+    const totalCommanders = pkg.users.filter(u => u.role === UserRole.COMMANDER).length;
 
     return (
         <div className="users-section-container">
@@ -25,7 +24,9 @@ export default function UsersSection() {
                 <h2 className="body-title">Users, Permissions & Key Issuance</h2>
 
                 <div className="btn-container">
-                    <button className="add-user-btn">
+                    <button
+                        className="add-user-btn"
+                        onClick={() => updatePkg('users', [...pkg.users, DefaultUser])}>
                         <Plus className="icon" />
                         Add New User
                     </button>
@@ -37,10 +38,10 @@ export default function UsersSection() {
                 <ForceList filter={selectedFilter} />
             </div>
 
-            {totalCommander && !(totalCommander > 0) &&
+            {totalCommanders === 0 &&
                 <div className="info-container">
                     <Info className="icon info" />
-                    <span className="info-msg">At least 1 Commander role must be set.</span>
+                    <span className="info-msg">At least 1 Commander and Medic roles must be set.</span>
                 </div>
             }
 

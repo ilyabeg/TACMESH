@@ -1,5 +1,4 @@
 :root {
-  --text: #f8f8f8df;
   --text-white: #f8f8f8;
   --text-black: #1e1e1e;
   --text-gray: #4c4c59;
@@ -35,6 +34,7 @@
   --red-text: #811515;
   --bright-red-text: #f52323;
   --dark-red-text: #4b0c0c;
+  --subtle-red: #e7c0c0c7;
 
   --soldier: #ffc964ba;
   --soldier-text: #704f12;
@@ -192,7 +192,6 @@ button {
   background: var(--btn);
   transform: scale(0.97);
 }
-
 
 ul,
 ol {

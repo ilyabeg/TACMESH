@@ -1,5 +1,6 @@
 import FilterItem from "./FilterItem";
 import '../../../styles/main-section/users-section/filter.css';
+import { useMissionPkgContext } from "../../../App";
 
 // constant filter options strings
 //
@@ -17,17 +18,23 @@ export interface FilterProps {
 }
 
 export default function Filter({ selectedFilter, onSelect }: FilterProps) {
+
+    const { pkg } = useMissionPkgContext(); // access mission package context
+
     return (
-        <ol className="filter-list">
-            {/* map the filter options to filter items */}
-            {Object.values(FilterOption).map((filterOption) => (
-                <FilterItem
-                    key={filterOption}
-                    label={filterOption}
-                    active={selectedFilter === filterOption}
-                    clickHandler={() => onSelect(filterOption)}
-                />
-            ))}
-        </ol>
+        <div className="filter-list-container">
+            <ol className="filter-list">
+                {/* map the filter options to filter items */}
+                {Object.values(FilterOption).map((filterOption) => (
+                    <FilterItem
+                        key={filterOption}
+                        label={filterOption}
+                        active={selectedFilter === filterOption}
+                        clickHandler={() => onSelect(filterOption)}
+                    />
+                ))}
+            </ol>
+            <span className="total-users">Total {pkg.users.length}</span>
+        </div>
     );
 }
