@@ -1,0 +1,12 @@
+{
+    "type": {
+        "request": "request",
+        "response": "response"
+    },
+    "command": {
+        "getPkgVersion": "getPkgVersion",
+        "getPkgKey": "getPkgKey",
+        "calculateViewshed": "calculateViewshed",
+        "signPkg": "signPkg"
+    }
+}

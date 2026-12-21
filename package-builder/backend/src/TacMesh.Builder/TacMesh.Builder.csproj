@@ -15,4 +15,8 @@
     <ProjectReference Include="..\..\..\..\backend\src\TacMesh.Core\TacMesh.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="../../shared/ipc/ipc-structure.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

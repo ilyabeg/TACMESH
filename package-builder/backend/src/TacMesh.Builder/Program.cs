@@ -1,11 +1,39 @@
-﻿namespace TacMesh.Builder
+﻿using Photino.NET;
+using TacMesh.Builder.photino_ipc;
+
+namespace TacMesh.Builder
 {
     internal class Program
     {
         [STAThread] // Required by Photino.NET (WebView2) on Windows
         static void Main(string[] args)
         {
-            Console.WriteLine("Hello, World!");
+            // ui is loaded using 2 different modes: dev mode
+            // and production mode. on prod mode window must 
+            // load wwwroot/index.html
+            //
+            bool isDev = args.Contains("--dev");
+
+            // create the browser window instance
+            //
+            PhotinoWindow window = new PhotinoWindow()
+                .SetTitle("TACMESH Mission Package Builder")
+                .SetUseOsDefaultSize(true)
+                .SetDevToolsEnabled(isDev)
+                .Center();
+
+            // create ipc listener & handler
+            //
+            IpcListener ipcListener = new IpcListener(window, new IpcHandler());
+
+            if (isDev)
+                // if on dev mode, loads localhost window
+                window.Load(new Uri("http://localhost:5173"));
+            else
+                // loads from <output-dir>/wwwroot/index.html
+                window.Load("wwwroot/index.html");
+
+            window.WaitForClose(); // block main thread here until ui window closes
         }
     }
 }
