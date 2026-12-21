@@ -168,9 +168,18 @@ button {
   cursor: pointer;
   border-radius: 6px;
   border: none;
-  background: var(--bg);
+  background: transparent;
   color: var(--text-h);
   padding: 6px 12px;
+}
+
+/* general locked button and div styles */
+button.locked,
+button.locked:hover,
+div.locked,
+div.locked:hover {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* generic button container */

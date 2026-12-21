@@ -51,14 +51,6 @@
     transition: all 0.1s ease-in-out;
 }
 
-/* specific to package fields component export btn style */
-.export-btn-fields {
-    background-color: transparent;
-    border: none;
-    text-align: left;
-    width: 100%;
-}
-
 /* footer */
 .footer-container {
     width: 100%;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import '../../../styles/main-section/parameters-section/scenarioParameters.css';
 import { useMissionPkgContext } from '../../../App';
-import { DefaultScenarioParams, ScenarioParamsConstants, type ScenarioParameters } from '../../../../types/ScenarioParameters';
+import { DefaultScenarioParams, ScenarioParamsConstants, type ScenarioParameters } from '../../../types/ScenarioParameters';
 
 export default function ScenarioParameters() {
 

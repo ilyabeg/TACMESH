@@ -3,7 +3,7 @@ import '../../styles/details/details.css';
 import Checklist from './checklist/Checklist';
 import DetailItem from './DetailItem';
 import { MissionPkgContext } from '../../App.tsx';
-import type { MissionPackage } from '../../../types/MissionPackage.ts';
+import type { MissionPackage } from '../../types/MissionPackage.ts';
 
 export default function PackageDetails() {
 

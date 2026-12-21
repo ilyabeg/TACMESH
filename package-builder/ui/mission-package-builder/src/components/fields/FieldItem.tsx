@@ -20,7 +20,10 @@ export default function FieldItem({ label, sectionId, icon }: FieldItemProps) {
 
     return (
         <li style={{ 'width': '100%' }}>
-            <button className='field-btn' onClick={scrollHandler} >
+            <button
+                className='field-btn'
+                onClick={scrollHandler}
+            >
                 {icon}
                 {label}
             </button>

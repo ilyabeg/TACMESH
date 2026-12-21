@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { type MissionPackage, DefaultPackage } from "../../types/MissionPackage";
-import { DefaultScenarioParams, type ScenarioParameters } from "../../types/ScenarioParameters";
+import { type MissionPackage, DefaultPackage } from "../types/MissionPackage";
+import { DefaultScenarioParams, type ScenarioParameters } from "../types/ScenarioParameters";
 
 // return type definition
 //

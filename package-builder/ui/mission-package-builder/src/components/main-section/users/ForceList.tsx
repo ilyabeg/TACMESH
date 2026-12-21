@@ -1,7 +1,8 @@
-import { UserRole, MaxUserIdLength, type ForceUser } from '../../../../types/ForceUser';
+import { MaxUserIdLength, UserRole, UserStatus, type ForceUser } from '../../../types/ForceUser';
 import '../../../styles/main-section/users-section/forceList.css';
 import { FilterOption } from './Filter';
 import { useMissionPkgContext } from '../../../App';
+import { validUserId } from '../../../utils/UserValidation';
 
 // roles by the filter record definitions to 
 // filter out the unselected roles
@@ -22,17 +23,14 @@ export default function ForceList({ filter }: ForceListProps) {
     const { pkg, updatePkg } = useMissionPkgContext(); // use mission package context
     const users: ForceUser[] = pkg.users;
 
-    // remove user click handler
-    //
-    const onRemoveClick = (userId: string) => updatePkg('users', users.filter(user => user.id !== userId));
-
     // id validation
     //
-    const validateId = (oldId: string, newId: string) => {
-        if (newId.trim() === '' || newId.length > MaxUserIdLength) return;
+    const validateId = (oldId: string, newId: string, userIndex: number) => {
+        if (!validUserId(users, newId, userIndex)) return false;
 
         // set id and update users
         updatePkg('users', users.map(user => user.id === oldId ? { ...user, id: newId } : user));
+        return true;
     }
 
     // role selection
@@ -50,6 +48,10 @@ export default function ForceList({ filter }: ForceListProps) {
         // To DO... 
     }
 
+    // remove user click handler
+    //
+    const onRemoveClick = (userId: string) => updatePkg('users', users.filter(user => user.id !== userId));
+
     return (
         <div className="force-list-container">
             <table className='force-table'>
@@ -65,9 +67,10 @@ export default function ForceList({ filter }: ForceListProps) {
                 </thead>
 
                 <tbody>
-                    {users
-                        .filter((user) => filter === FilterOption.All || FilterRoles[filter] === user.role)
-                        .map((user) => (
+                    {users.map((user, index) => {
+                        if (filter !== FilterOption.All && FilterRoles[filter] !== user.role) return null;
+
+                        return (
                             <tr key={user.id}>
 
                                 <td>
@@ -75,7 +78,14 @@ export default function ForceList({ filter }: ForceListProps) {
                                         type="text"
                                         defaultValue={user.id}
                                         className='user-id-input'
-                                        onBlur={e => validateId(user.id, e.target.value)} />
+                                        maxLength={MaxUserIdLength}
+                                        disabled={user.status === UserStatus.ISSUED}
+                                        onBlur={e => {
+                                            if (!validateId(user.id, e.target.value, index)) {
+                                                e.target.value = user.id; // snap back to last valid value
+                                                return;
+                                            }
+                                        }} />
                                 </td>
 
                                 <td>
@@ -119,7 +129,8 @@ export default function ForceList({ filter }: ForceListProps) {
                                 </td>
 
                             </tr>
-                        ))}
+                        );
+                    })}
                 </tbody>
 
             </table>

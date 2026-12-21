@@ -1,8 +1,16 @@
 import '../styles/header.css';
 import { SquareArrowUpRightExit } from 'lucide-react';
 import { PackageOpen } from 'lucide-react';
+import { validateMissionPkg } from '../types/MissionPackage';
+import { useMissionPkgContext } from '../App';
 
 export default function Header() {
+
+    const { pkg } = useMissionPkgContext(); // access pkg context
+
+    // determine if mission package is ready for signing & export
+    const validPkg: boolean = validateMissionPkg(pkg);
+
     return (
         <>
             <div className="header-container">
@@ -16,7 +24,13 @@ export default function Header() {
                 </div>
 
                 <div className='btn-container'>
-                    <button className="export-btn">
+                    <button
+                        className={`${!validPkg ? 'locked' : ''}`}
+                        onClick={() => {
+                            if (!validPkg) return;
+                            // To DO ... sign and export
+                        }}
+                    >
                         <SquareArrowUpRightExit className="icon" style={{ 'height': '18px', 'width': '18px' }} />
                         Sign & Export
                     </button>

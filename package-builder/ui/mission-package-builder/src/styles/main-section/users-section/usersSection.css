@@ -11,6 +11,11 @@
     width: 100%;
 }
 
+.add-user-btn.locked {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
 /* bottom info */
 .info-container {
     display: flex;

@@ -31,22 +31,18 @@ function App() {
   return (
     <div className="app-container">
 
-      <Header />
+      {/* provide mission package context to childs */}
+      <MissionPkgContext value={missionPkg}>
+        <Header />
 
-      <div className='main-grid-container'>
-
-        {/* provide mission package context to childs */}
-        <MissionPkgContext value={missionPkg}>
-
+        <div className='main-grid-container'>
           <PackageFields />
           <MainBody />
           <PackageDetails />
+        </div>
+      </MissionPkgContext>
 
-        </MissionPkgContext>
-
-      </div>
-
-    </div>
+    </div >
   )
 }
 

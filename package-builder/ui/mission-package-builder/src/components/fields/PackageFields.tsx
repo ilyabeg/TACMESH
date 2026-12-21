@@ -7,12 +7,15 @@ import { Radar } from 'lucide-react';
 import { MapPin } from 'lucide-react';
 import { SlidersHorizontal } from 'lucide-react';
 import FieldItem from './FieldItem';
-import { useContext } from 'react';
-import { MissionPkgContext } from '../../App';
+import { validateMissionPkg } from '../../types/MissionPackage';
+import { useMissionPkgContext } from '../../App';
 
 export default function PackageFields() {
 
-    const pkgContext = useContext(MissionPkgContext); // use the package context
+    const { pkg } = useMissionPkgContext(); // access package context
+
+    // determine if mission package is ready for signing & export
+    const validPkg: boolean = validateMissionPkg(pkg);
 
     return (
         <div className='fields-sidebar'>
@@ -41,7 +44,7 @@ export default function PackageFields() {
                             icon={<Map className="icon" />} />
                     </div>
 
-                    <div className='field-item-container'>
+                    <div className={`field-item-container ${!pkg.demFile ? 'locked' : ''}`}>
                         <FieldItem
                             label='Rescue Point'
                             sectionId='dem-window-sec'
@@ -51,7 +54,7 @@ export default function PackageFields() {
 
                 <span className="optional-title">OPTIONAL</span>
                 <ol className='fields-list'>
-                    <div className='field-item-container'>
+                    <div className={`field-item-container ${!pkg.demFile ? 'locked' : ''}`}>
                         <FieldItem
                             label='Hostile Points & Viewshed'
                             sectionId='dem-window-sec'
@@ -68,7 +71,14 @@ export default function PackageFields() {
 
                 <span className="export-title">EXPORT</span>
                 <div className='field-item-container'>
-                    <button className='export-btn-fields'>
+                    <button
+                        style={{ 'width': '100%' }}
+                        className={`${!validPkg ? 'locked' : ''}`}
+                        onClick={() => {
+                            if (!validPkg) return;
+                            // To DO .. sign and export
+                        }}
+                    >
                         <SquareCheckBig className='icon' />
                         Sign & Export
                     </button>
@@ -77,7 +87,7 @@ export default function PackageFields() {
             </div>
             <div className='footer-container'>
                 <span className='footer-text'>
-                    Mission Package Builder v{pkgContext?.pkg.version ? pkgContext?.pkg.version.toFixed(1) : ''}
+                    Mission Package Builder v{pkg.version ? pkg.version.toFixed(1) : ''}
                 </span>
             </div>
         </div>
