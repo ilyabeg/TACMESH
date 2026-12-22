@@ -5,8 +5,8 @@
     },
     "command": {
         "getPkgVersion": "getPkgVersion",
-        "getPkgKey": "getPkgKey",
         "calculateViewshed": "calculateViewshed",
-        "signPkg": "signPkg"
+        "signPkg": "signPkg",
+        "issueUserKeys": "issueUserKeys"
     }
 }

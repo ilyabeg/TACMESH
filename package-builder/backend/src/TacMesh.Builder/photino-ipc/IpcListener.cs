@@ -11,13 +11,13 @@ public class IpcListener
     // constructor
     public IpcListener(PhotinoWindow window, IpcHandler ipcHandler)
     {
+        _ipcHandler = ipcHandler; // set handler for ipc messages
+
         // save window object instance and register message
         // received handler
         // 
         _window = window;
         _window.RegisterWebMessageReceivedHandler(OnIpcMessageReceived);
-
-        _ipcHandler = ipcHandler;
     }
 
     /// <summary>
@@ -27,6 +27,10 @@ public class IpcListener
     /// <param name="message">the received ip message</param>
     public void OnIpcMessageReceived(object? sender, string message)
     {
-        // to do ...
+        // let the ipc handler handle the message 
+        // and send the response to ui
+        //
+        string response = _ipcHandler.Handle(message);
+        _window.SendWebMessage(response);
     }
 }

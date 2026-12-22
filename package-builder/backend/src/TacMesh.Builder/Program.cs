@@ -5,6 +5,11 @@ namespace TacMesh.Builder
 {
     internal class Program
     {
+        /// <summary>
+        /// Global Mission Package version constant
+        /// </summary>
+        public const double MissionPackageVersion = 1.0;
+
         [STAThread] // Required by Photino.NET (WebView2) on Windows
         static void Main(string[] args)
         {
