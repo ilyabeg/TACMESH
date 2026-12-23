@@ -20,7 +20,7 @@ public class ViewshedHandler : IHandler
     /// <returns>The provided hostile point's viewshed</returns>
     public IpcMessage Handle(JsonObject? payload)
     {
-        // to do ..
+        // to do ... Will come in future task (TM-105)
 
         return new IpcMessage(IpcType.Response, IpcCommand.CalculateViewshed, null); // temporary
     }
