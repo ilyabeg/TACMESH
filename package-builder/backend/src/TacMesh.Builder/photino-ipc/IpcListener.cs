@@ -27,10 +27,20 @@ public class IpcListener
     /// <param name="message">the received ip message</param>
     public void OnIpcMessageReceived(object? sender, string message)
     {
-        // let the ipc handler handle the message 
-        // and send the response to ui
-        //
-        string response = _ipcHandler.Handle(message);
-        _window.SendWebMessage(response);
+        Task.Run(() =>
+        {
+            try
+            {
+                // let the ipc handler handle the message 
+                // and send the response to ui
+                //
+                string response = _ipcHandler.Handle(message);
+                _window.SendWebMessage(response);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"[IPC Listener] Caught error while receiving an IPC message due to:\"{e.Message}\"");
+            }
+        });
     }
 }

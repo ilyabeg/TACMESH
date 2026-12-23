@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using TacMesh.Builder.database;
 using TacMesh.Builder.interfaces;
 using TacMesh.Builder.photino_ipc;
 using TacMesh.Core.assets.cryptography;
@@ -17,10 +18,14 @@ public class SignHandler : IHandler
     /// </summary>
     private readonly EcdsaDigitalSigner _ecdsa;
 
+    // Builder database to save data on disk
+    private readonly PackageBuilderDatabase _database;
+
     // constructor
-    public SignHandler()
+    public SignHandler(PackageBuilderDatabase database)
     {
         _ecdsa = new EcdsaDigitalSigner();
+        _database = database;
     }
 
     /// <summary>

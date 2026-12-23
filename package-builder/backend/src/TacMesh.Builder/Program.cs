@@ -1,4 +1,5 @@
 ﻿using Photino.NET;
+using TacMesh.Builder.database;
 using TacMesh.Builder.photino_ipc;
 
 namespace TacMesh.Builder
@@ -27,9 +28,10 @@ namespace TacMesh.Builder
                 .SetDevToolsEnabled(isDev)
                 .Center();
 
-            // create ipc listener & handler
+            // create IpcListener, IpcHandler & the Builder's database
             //
-            IpcListener ipcListener = new IpcListener(window, new IpcHandler());
+            PackageBuilderDatabase database = new PackageBuilderDatabase();
+            IpcListener ipcListener = new IpcListener(window, new IpcHandler(database));
 
             if (isDev)
                 // if on dev mode, loads localhost window

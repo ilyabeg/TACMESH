@@ -1,3 +1,4 @@
+using TacMesh.Builder.database;
 using TacMesh.Builder.handlers;
 using TacMesh.Builder.interfaces;
 
@@ -17,20 +18,24 @@ public class IpcHandler
     private readonly Dictionary<IpcCommand, IHandler> _handlers;
 
     // IPC message serializer for the provided IPC messages
-    private IpcMessageSerializer _serializer;
+    private readonly IpcMessageSerializer _serializer;
+
+    // Builder database to save data on disk
+    private readonly PackageBuilderDatabase _database;
 
     // constructor
-    public IpcHandler()
+    public IpcHandler(PackageBuilderDatabase database)
     {
+        _database = database;
+        _serializer = new IpcMessageSerializer();
+
         _handlers = new Dictionary<IpcCommand, IHandler>()
         {
             [IpcCommand.GetPkgVersion] = new PkgVersionHandler(),
             [IpcCommand.CalculateViewshed] = new ViewshedHandler(),
-            [IpcCommand.SignPkg] = new SignHandler(),
-            [IpcCommand.IssueUserKeys] = new KeyHandler(),
+            [IpcCommand.SignPkg] = new SignHandler(_database),
+            [IpcCommand.IssueUserKeys] = new KeyHandler(_database),
         };
-
-        _serializer = new IpcMessageSerializer();
     }
 
     /// <summary>

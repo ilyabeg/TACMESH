@@ -117,6 +117,14 @@ tr:last-child {
     color: var(--text-black);
 }
 
+/* disabled issue keys btn */
+.issue-keys-btn.disabled,
+.issue-keys-btn.disabled:hover,
+.issue-keys-btn.disabled:active {
+    background-color: var(--main-windows-bgs);
+    cursor: default;
+}
+
 /* key issuance status */
 .user-status.issued {
     background-color: var(--ready);

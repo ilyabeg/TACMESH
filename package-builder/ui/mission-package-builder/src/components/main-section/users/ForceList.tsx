@@ -106,7 +106,10 @@ export default function ForceList({ filter }: ForceListProps) {
                                 <td className='users-keys'>
                                     {(user.ecdsaKey.trim() === '' || user.ecdhKey.trim() === '')
                                         ?
-                                        <button className='issue-keys-btn' onClick={() => issueKey(user.id)}>
+                                        <button
+                                            className={`issue-keys-btn ${user.status === UserStatus.ISSUED ? 'disabled' : ''}`}
+                                            disabled={user.status === UserStatus.ISSUED}
+                                            onClick={() => issueKey(user.id)}>
                                             Issue Keys
                                         </button>
                                         :
