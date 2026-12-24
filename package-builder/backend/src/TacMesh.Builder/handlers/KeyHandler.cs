@@ -15,15 +15,11 @@ public class KeyHandler : IHandler
     private readonly EcdhKeyExchange _ecdh;
     private readonly EcdsaDigitalSigner _ecdsa;
 
-    // Builder database to save data on disk
-    private readonly PackageBuilderDatabase _database;
-
     // constructor
-    public KeyHandler(PackageBuilderDatabase database)
+    public KeyHandler()
     {
         _ecdh = new EcdhKeyExchange();
         _ecdsa = new EcdsaDigitalSigner();
-        _database = database;
     }
 
     /// <summary>
@@ -42,8 +38,6 @@ public class KeyHandler : IHandler
         //
         KeyExchangePair ecdhKeyPair = _ecdh.GenerateKeyPair();
         DigitalSignatureKeys ecdsaKeyPair = _ecdsa.GenerateKeys();
-
-        // to do: save to database ...
 
         // create the response IPC messages
         //

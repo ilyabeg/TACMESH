@@ -20,14 +20,10 @@ public class SignHandler : IHandler
     /// </summary>
     private readonly EcdsaDigitalSigner _ecdsa;
 
-    // Builder database to save data on disk
-    private readonly PackageBuilderDatabase _database;
-
     // constructor
-    public SignHandler(PackageBuilderDatabase database)
+    public SignHandler()
     {
         _ecdsa = new EcdsaDigitalSigner();
-        _database = database;
     }
 
     /// <summary>
@@ -46,8 +42,6 @@ public class SignHandler : IHandler
         //
         byte[] package = GetPackageBytes(payload);
         byte[] signature = _ecdsa.Sign(package, signingKeys.PrivateKey);
-
-        // to do: Save signature in database ...
 
         // create response IPC message
         //

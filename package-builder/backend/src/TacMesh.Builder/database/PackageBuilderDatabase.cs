@@ -32,7 +32,30 @@ public class PackageBuilderDatabase : Database
         _packagesUsersTable = new PackagesUsersTable(DatabaseExecutor);
     }
 
-    // --- database tables methods ---
+    // --- roles table ---
+    public List<RolesTableRecord> ReadRoles() => _rolesTable.Read();
+    public bool DeleteFromRoles(long primaryKey) => _rolesTable.Delete(primaryKey);
 
+    // --- permissions ---
+    public List<PermissionsTableRecord> ReadPermissions() => _permissionsTable.Read();
+    public bool DeleteFromPermissions(long primaryKey) => _permissionsTable.Delete(primaryKey);
 
+    // --- roles x permissions ---
+    public List<RolesPermissionsTableRecord> ReadRolesPermissions() => _rolesPermissionsTable.Read();
+    public bool DeleteFromPermissions(RolesPermissionsTableRecord primaryKey) => _rolesPermissionsTable.Delete(primaryKey);
+
+    // --- users ---
+    public List<UsersTableRecord> ReadUsers() => _usersTable.Read();
+    public void InsertIntoUsers(UsersTableRecord insertRecord) => _usersTable.Insert(insertRecord);
+    public void DeleteFromUsers(long primaryKey) => _usersTable.Delete(primaryKey);
+
+    // --- packages ---
+    public List<PackagesTableRecord> ReadPackages() => _packagesTable.Read();
+    public void InsertIntoPackages(PackagesTableRecord insertRecord) => _packagesTable.Insert(insertRecord);
+    public bool DeleteFromPackages(long primaryKey) => _packagesTable.Delete(primaryKey);
+
+    // --- packages X users ---
+    public List<PackagesUsersTableRecord> ReadPackagesUsers() => _packagesUsersTable.Read();
+    public void InsertIntoPackagesUsers(PackagesUsersTableRecord insertRecord) => _packagesUsersTable.Insert(insertRecord);
+    public bool DeleteFromPackagesUsers(PackagesUsersTableRecord primaryKey) => _packagesUsersTable.Delete(primaryKey);
 }

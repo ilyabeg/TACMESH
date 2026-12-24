@@ -33,8 +33,8 @@ public class IpcHandler
         {
             [IpcCommand.GetPkgVersion] = new PkgVersionHandler(),
             [IpcCommand.CalculateViewshed] = new ViewshedHandler(),
-            [IpcCommand.SignPkg] = new SignHandler(_database),
-            [IpcCommand.IssueUserKeys] = new KeyHandler(_database),
+            [IpcCommand.SignPkg] = new SignHandler(),
+            [IpcCommand.IssueUserKeys] = new KeyHandler(),
         };
     }
 

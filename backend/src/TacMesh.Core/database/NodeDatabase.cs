@@ -36,8 +36,6 @@ namespace TacMesh.Core.database
             _securityState = new SecurityStateTable(DatabaseExecutor);
         }
 
-        // --- database tables methods ---
-
         // --- Pending Messages ---
 
         /// <summary>
