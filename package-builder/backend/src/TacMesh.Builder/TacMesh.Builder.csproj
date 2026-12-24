@@ -19,4 +19,11 @@
     <None Include="../../shared/ipc/ipc-structure.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\..\..\database\scripts\builder-database-script.sql">
+      <Link>builder-database-script.sql</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>

@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-	<Content Include="..\..\database\scripts\node-database-script.sql">
+	<Content Include="..\..\..\database\scripts\node-database-script.sql">
 		<Link>node-database-script.sql</Link>
 		<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	</Content>
