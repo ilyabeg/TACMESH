@@ -3,14 +3,14 @@ using System.Data;
 using TacMesh.Core.interfaces.database;
 
 namespace TacMesh.Core.database.tables
-{    
-    internal class ForwardedMessagesTable : 
-        DatabaseTable, 
+{
+    internal class ForwardedMessagesTable :
+        DatabaseTable,
         IDatabaseTable<Guid, ForwardedMessageRecord>,
         IUpsertableTable<ForwardedMessageUpsertRecord>
     {
         // constructor
-        public ForwardedMessagesTable(DatabaseExecutor executer) : base(executer) {}
+        public ForwardedMessagesTable(DatabaseExecutor executer) : base(executer) { }
 
         /// <summary>
         /// Forwarded Messages Table inserter/updater. Inserts a new forwarded message row if the 
@@ -73,7 +73,6 @@ namespace TacMesh.Core.database.tables
             string hop = nameof(ForwardedMessageRecord.Hop_count);
 
             // attach lambda to read the specific field values
-            // using the provided reader from the reader helper method
             //
             return Executor.Select(query, (reader) => new ForwardedMessageRecord(
                 Message_id: new Guid(reader.GetFieldValue<byte[]>(id)),

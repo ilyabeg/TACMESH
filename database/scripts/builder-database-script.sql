@@ -21,8 +21,8 @@ create table if not exists roles_permissions (
 	role_id integer not null,
 	permission_id integer not null,
 	PRIMARY KEY (role_id, permission_id),
-	FOREIGN KEY (role_id) REFERENCES roles (role_id),
-	FOREIGN key (permission_id) REFERENCES permissions (permission_id)
+	FOREIGN KEY (role_id) REFERENCES roles (role_id) on DELETE CASCADE,
+	FOREIGN key (permission_id) REFERENCES permissions (permission_id) on DELETE CASCADE
 );
 
 -- users table
@@ -52,8 +52,8 @@ create table if not exists packages_users (
 	package_id integer not null,
 	user_id integer not null,
 	PRIMARY KEY (package_id, user_id),
-	FOREIGN KEY (package_id) REFERENCES packages (package_id),
-	FOREIGN KEY (user_id) REFERENCES users (user_id)
+	FOREIGN KEY (package_id) REFERENCES packages (package_id) on DELETE CASCADE,
+	FOREIGN KEY (user_id) REFERENCES users (user_id) on DELETE CASCADE
 );
 
 
