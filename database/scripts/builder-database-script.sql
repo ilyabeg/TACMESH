@@ -55,3 +55,32 @@ create table if not exists packages_users (
 	FOREIGN KEY (package_id) REFERENCES packages (package_id),
 	FOREIGN KEY (user_id) REFERENCES users (user_id)
 );
+
+
+/* --- static roles and permissions --- */
+
+-- NOTE: insert or ignore -> ignores already existing rows.
+
+insert or ignore into roles (role_id, role_name) values
+	(0, 'Soldier'),
+	(1, 'Medic'),
+	(2, 'Commander');
+	
+insert or ignore into permissions (permission_id, description) values
+	(0, 'Send and receive messages'),
+	(1, 'Report casualty and determine urgency level'),
+	(2, 'Review evacuation route alternatives and approve');
+	
+-- update roles_X_permissions too:
+
+insert or ignore into roles_permissions (role_id, permission_id) values
+	(0, 0),                 -- soldier -> send messages
+	(1, 0), (1, 1),         -- medic -> +report casualty
+	(2, 0), (2, 1), (2, 2); -- commander -> +review routes and approve
+
+
+
+
+
+
+

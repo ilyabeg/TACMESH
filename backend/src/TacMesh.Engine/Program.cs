@@ -61,7 +61,7 @@ namespace TacMesh.Engine
                 // save node config settings to access the engine's specific node settings anywhere               
                 string configsJson = args[1];
                 NodeConfigs nodeConfigs = JsonSerializer.Deserialize<NodeConfigs>(configsJson)!;
-                
+
                 string nodeId = nodeInfo.NodeId; // save the node identifier
 
 
@@ -167,7 +167,7 @@ namespace TacMesh.Engine
             return s;
         }
 
-        static Socket GetRadioSocket() 
+        static Socket GetRadioSocket()
             => SocketGenerator.GenerateMcastListenerSocket(SysConfigs.McastGroupIp, SysConfigs.McastPort);
     }
 }

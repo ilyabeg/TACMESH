@@ -1,5 +1,4 @@
-﻿using Microsoft.Data.Sqlite;
-using TacMesh.Core.database.tables;
+﻿using TacMesh.Core.database.tables;
 
 namespace TacMesh.Core.database
 {
@@ -7,14 +6,13 @@ namespace TacMesh.Core.database
     /// The only database active in the field: pending and passed messages, 
     /// encryption key state per node, position history, casualty evacuation events
     /// </summary>
-    public class NodeDatabase
+    public class NodeDatabase : Database
     {
         // default copies transferred value for new pending messages
         public const int DEFAULT_COPIES_TRANSFERRED = 0;
 
-        private readonly string _scriptPath; // the node database script file path
-        private const string _nodeDbScript = "node-database-script.sql"; // the node database script file name
-        private const string _databasesDirectory = "databases"; // the constant databases directory name
+        // cnostant node sql script name
+        private const string _scriptName = "node-database-script.sql";
 
         // --- database tables ---
         private readonly PendingMessagesTable _pendingMessages;
@@ -23,95 +21,19 @@ namespace TacMesh.Core.database
         private readonly WoundedEventsTable _woundedEvents;
         private readonly SecurityStateTable _securityState;
 
-
         // constructor
-        public NodeDatabase(string nodeId)
+        public NodeDatabase(string databaseName) : base(
+            databaseName,
+            Path.Combine(AppContext.BaseDirectory, _scriptName)
+        )
         {
-            if (string.IsNullOrWhiteSpace(nodeId)) 
-                throw new ArgumentException(message: "[NodeDatabase] nodeId must not be null!");
-
-            // create the databases directory at runtime in the Engine bin directory
-            //
-            string databaseDirectory = Path.Combine(AppContext.BaseDirectory, _databasesDirectory);
-            Directory.CreateDirectory(databaseDirectory);
-
-            // create the node database db file path inside the databases directory
-            //
-            string databaseFilePath = Path.Combine(databaseDirectory, $"{nodeId}.db");
-
-            // create the node database connection string and sql script path
-            //
-            string connectionString = BuildConnectionString(databaseFilePath);
-            _scriptPath = Path.Combine(AppContext.BaseDirectory, _nodeDbScript);
-                                   
-            // init database
-            DatabaseExecutor dbExecutor = new DatabaseExecutor(connectionString);
-            InitDatabase(dbExecutor);
-
             // initialize the database tables and inject executer
             //
-            _pendingMessages = new PendingMessagesTable(dbExecutor);
-            _forwardedMessages = new ForwardedMessagesTable(dbExecutor);
-            _locationsTable = new LocationsTable(dbExecutor);
-            _woundedEvents = new WoundedEventsTable(dbExecutor);
-            _securityState = new SecurityStateTable(dbExecutor);
-        }
-
-
-        // --- helper methods ---
-
-        // helper to read all text from the database sql script
-        //
-        private string ReadScript() => File.ReadAllText(_scriptPath);
-
-        /// <summary>
-        /// Builds a conncetion string to a provided database file path
-        /// </summary>
-        /// <param name="databaseFilePath">The provided path to the database file</param>
-        /// <returns>The connection string to the database file</returns>
-        private static string BuildConnectionString(string databaseFilePath)
-        {
-            var connectionStrBuilder = new SqliteConnectionStringBuilder
-            {
-                // set the source as the node's db file
-                DataSource = databaseFilePath,
-
-                // opens the file for reading and writng. creates new one if not exists                
-                Mode = SqliteOpenMode.ReadWriteCreate,
-
-                // Note: pooling = keep the sqlite connection open in an internal pool
-                // istead of re-opening the file every time
-                Pooling = true
-            };
-            return connectionStrBuilder.ConnectionString;
-        }
-
-        // initializes the database by running the sql script
-        //
-        private void InitDatabase(DatabaseExecutor dbExecutor)
-        {
-            // connect to the db file
-            //
-            using (SqliteConnection sqliteConnection = dbExecutor.OpenConnection())
-            {
-                // initialization wal mode command
-                //
-                using (SqliteCommand command = sqliteConnection.CreateCommand())
-                {
-                    command.CommandText = "PRAGMA journal_mode = WAL;";
-                    command.ExecuteNonQuery();
-                }
-                
-                string sqlScript = ReadScript(); // read all of the database sql script
-
-                // create sqlite command and execute the sql script
-                //
-                using (SqliteCommand command = sqliteConnection.CreateCommand())
-                {
-                    command.CommandText = sqlScript;
-                    command.ExecuteNonQuery();
-                }
-            }
+            _pendingMessages = new PendingMessagesTable(DatabaseExecutor);
+            _forwardedMessages = new ForwardedMessagesTable(DatabaseExecutor);
+            _locationsTable = new LocationsTable(DatabaseExecutor);
+            _woundedEvents = new WoundedEventsTable(DatabaseExecutor);
+            _securityState = new SecurityStateTable(DatabaseExecutor);
         }
 
         // --- database tables methods ---

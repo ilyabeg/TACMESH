@@ -2,8 +2,8 @@
 
 namespace TacMesh.Core.database
 {
-    internal class DatabaseExecutor
-    {        
+    public class DatabaseExecutor
+    {
         private readonly string _connectionString; // the connection string to the node database 
         private readonly object _writeLock = new object(); // write lock to allow one writer thread at a time
 
@@ -25,7 +25,7 @@ namespace TacMesh.Core.database
             //
             SqliteConnection connection = new SqliteConnection(_connectionString);
             try
-            {                
+            {
                 connection.Open(); // try to open the connection to the database
 
                 // configure the wal settings on every new connection to the database
@@ -35,7 +35,8 @@ namespace TacMesh.Core.database
                 using SqliteCommand command = connection.CreateCommand();
                 command.CommandText = """
                     PRAGMA synchronous = NORMAL; -- forces writing to disk on WAL mode checkpoints
-                    PRAGMA busy_timeout = 5000; -- makes blocked writer threads wait up to 5 secs
+                    PRAGMA busy_timeout = 5000;  -- makes blocked writer threads wait up to 5 secs
+                    PRAGMA foreign_keys = ON;    -- allows foreign keys handling
                 """;
 
                 // execute the connection configuration command
@@ -44,7 +45,8 @@ namespace TacMesh.Core.database
                 command.ExecuteNonQuery();
                 return connection;
             }
-            catch {
+            catch
+            {
                 // if database failed to open, dispose the connection object
                 connection.Dispose();
                 throw; // re-throws the caught exception. the catch is simply to dispose
