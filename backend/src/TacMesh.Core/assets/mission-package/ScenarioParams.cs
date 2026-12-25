@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace TacMesh.Core.assets.mission_package;
 
 // --- scenario params constants ---
@@ -21,7 +23,7 @@ public enum HeartbeatsDelay // in ms
 public enum Hops
 {
     Min = 1,
-    Max = 256
+    Max = 255
 }
 
 // packet buffer capacity
@@ -51,11 +53,17 @@ public enum PacketDelay
 public class ScenarioParams
 {
     // --- fields ---
+    [JsonInclude]
     public RoutingProtocol RoutingProtocol { get; private set; }
+    [JsonInclude]
     public int HeartbeatsDelay { get; private set; }
+    [JsonInclude]
     public byte MaxPacketHops { get; private set; }
+    [JsonInclude]
     public int PacketBufferCap { get; private set; }
+    [JsonInclude]
     public int MaxRadioRange { get; private set; }
+    [JsonInclude]
     public PacketDelayRange PacketDelayRange { get; private set; }
 
     // routing protocol

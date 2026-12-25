@@ -31,7 +31,7 @@ namespace TacMesh.Builder
             // create IpcListener, IpcHandler & the Builder's database
             //
             PackageBuilderDatabase database = new PackageBuilderDatabase(databaseName: "builderDB");
-            IpcListener ipcListener = new IpcListener(window, new IpcHandler(database));
+            IpcListener ipcListener = new IpcListener(window, new IpcHandler(database, window));
 
             if (isDev)
                 // if on dev mode, loads localhost window

@@ -23,13 +23,12 @@ public class PackagesTable : DatabaseTable, IDatabaseTable<long, PackagesTableRe
             throw new ArgumentException("[Packages Table] All arguments must not be null.");
 
         string query = """
-            insert into packages (package_id, version, dem_file, signature)
-            values (@package_id, @version, @dem_file, @signature) 
+            insert into packages (version, dem_file, signature)
+            values (@version, @dem_file, @signature) 
         """;
 
         Executor.ExecuteQuery(query, parameters =>
         {
-            parameters.Add(parameterName: "@package_id", SqliteType.Integer).Value = insertRecord.Package_id;
             parameters.Add(parameterName: "@version", SqliteType.Real).Value = insertRecord.Version;
             parameters.Add(parameterName: "@dem_file", SqliteType.Text).Value = insertRecord.Dem_file;
             parameters.Add(parameterName: "@signature", SqliteType.Blob).Value = insertRecord.Signature;

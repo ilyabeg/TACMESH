@@ -29,7 +29,7 @@ create table if not exists roles_permissions (
 --
 create table if not exists users (
 	user_id integer PRIMARY KEY,
-	user_name text not null UNIQUE check (length(user_name) <= 16),
+	user_name text not null check (length(user_name) <= 16),
 	role_id integer not null, -- FK -> roles
 	ecdh_key blob not null,
 	ecdsa_key blob not null,

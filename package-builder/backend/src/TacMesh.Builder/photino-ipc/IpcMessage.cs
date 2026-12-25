@@ -18,7 +18,8 @@ public enum IpcCommand
     GetPkgVersion,
     CalculateViewshed,
     SignPkg,
-    IssueUserKeys
+    IssueUserKeys,
+    ExportPkg
 }
 
 /// <summary>

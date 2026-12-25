@@ -24,13 +24,12 @@ public class UsersTable : DatabaseTable, IDatabaseTable<long, UsersTableRecord>,
             throw new ArgumentException("[Users Table] All arguments must not be null.");
 
         string query = """
-            insert into users (user_id, user_name, role_id, ecdh_key, ecdsa_key)
-            values (@user_id, @user_name, @role_id, @ecdh_key, @ecdsa_key) 
+            insert into users (user_name, role_id, ecdh_key, ecdsa_key)
+            values (@user_name, @role_id, @ecdh_key, @ecdsa_key) 
         """;
 
         Executor.ExecuteQuery(query, parameters =>
         {
-            parameters.Add(parameterName: "@user_id", SqliteType.Integer).Value = insertRecord.User_id;
             parameters.Add(parameterName: "@user_name", SqliteType.Text).Value = insertRecord.User_name;
             parameters.Add(parameterName: "@role_id", SqliteType.Integer).Value = insertRecord.Role_id;
             parameters.Add(parameterName: "@ecdh_key", SqliteType.Blob).Value = insertRecord.Ecdh_key;

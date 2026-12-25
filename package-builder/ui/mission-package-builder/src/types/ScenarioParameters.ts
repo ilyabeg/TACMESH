@@ -14,7 +14,7 @@ export const ScenarioParamsConstants = {
 
     // hops
     MIN_HOPS: 1,
-    MAX_HOPS: 256,
+    MAX_HOPS: 255,
 
     // packet buffer capacity
     MIN_CAP: 1000,

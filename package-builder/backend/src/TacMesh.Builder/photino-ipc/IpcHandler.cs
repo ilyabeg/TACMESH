@@ -1,3 +1,4 @@
+using Photino.NET;
 using TacMesh.Builder.database;
 using TacMesh.Builder.handlers;
 using TacMesh.Builder.interfaces;
@@ -20,13 +21,9 @@ public class IpcHandler
     // IPC message serializer for the provided IPC messages
     private readonly IpcMessageSerializer _serializer;
 
-    // Builder database to save data on disk
-    private readonly PackageBuilderDatabase _database;
-
     // constructor
-    public IpcHandler(PackageBuilderDatabase database)
+    public IpcHandler(PackageBuilderDatabase database, PhotinoWindow window)
     {
-        _database = database;
         _serializer = new IpcMessageSerializer();
 
         _handlers = new Dictionary<IpcCommand, IHandler>()
@@ -35,6 +32,7 @@ public class IpcHandler
             [IpcCommand.CalculateViewshed] = new ViewshedHandler(),
             [IpcCommand.SignPkg] = new SignHandler(),
             [IpcCommand.IssueUserKeys] = new KeyHandler(),
+            [IpcCommand.ExportPkg] = new ExportHandler(database, window),
         };
     }
 
