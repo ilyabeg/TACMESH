@@ -25,7 +25,7 @@ export default function Checklist() {
 
             <div className='checklist-title-container'>
                 <span className='checklist-title'>Mandatory Checklist</span>
-                <span className='checklist-count'>{done}/4 complete</span>
+                <span className={`checklist-count ${done === 4 ? 'done' : ''}`}>{done}/4 complete</span>
             </div>
 
             <ol className='checklist'>

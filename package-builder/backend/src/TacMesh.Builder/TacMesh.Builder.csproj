@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="../../shared/ipc/ipc-structure.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../shared/ipc/ipc-structure.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

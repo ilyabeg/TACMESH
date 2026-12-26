@@ -8,5 +8,5 @@ export interface IpcMessage {
     type: IpcType,
     command: IpcCmnd,
     // Record<Key, Value> = object of any key & value
-    payload: Record<string, any>
+    payload: Record<string, any> | null
 }

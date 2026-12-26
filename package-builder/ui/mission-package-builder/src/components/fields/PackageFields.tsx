@@ -8,11 +8,11 @@ import { MapPin } from 'lucide-react';
 import { SlidersHorizontal } from 'lucide-react';
 import FieldItem from './FieldItem';
 import { validateMissionPkg } from '../../types/MissionPackage';
-import { useMissionPkgContext } from '../../App';
+import { signAndExportPkg, useMissionPkgContext } from '../../App';
 
 export default function PackageFields() {
 
-    const { pkg } = useMissionPkgContext(); // access package context
+    const { pkg, updatePkg } = useMissionPkgContext(); // access package context
 
     // determine if mission package is ready for signing & export
     const validPkg: boolean = validateMissionPkg(pkg);
@@ -76,7 +76,7 @@ export default function PackageFields() {
                         className={`${!validPkg ? 'locked' : ''}`}
                         onClick={() => {
                             if (!validPkg) return;
-                            // To DO .. sign and export
+                            signAndExportPkg(pkg, updatePkg);
                         }}
                     >
                         <SquareCheckBig className='icon' />

@@ -16,7 +16,7 @@ export type MissionPackage = {
     version: number,
     publicKey: Uint8Array, // unsingned byte array = byte[]
     users: ForceUser[],
-    demFile: File | null,
+    demFile: string | null,
     rescuePoint: Point | null,
     signature: Uint8Array,
     hostilePoints: Point[] | null,
@@ -43,7 +43,7 @@ export const DefaultPackage: MissionPackage = {
 //
 export function validateMissionPkg(pkg: MissionPackage): boolean {
     const validId = pkg.missionId.trim() !== '';
-    const validVersion = pkg.version === -1; // TEMP! untill pulled from backend
+    const validVersion = pkg.version !== -1;
     const validUsers = validateAllUsers(pkg.users);
     const validDem = pkg.demFile !== null;
     const validRescue = pkg.rescuePoint !== null;

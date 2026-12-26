@@ -36,6 +36,11 @@
     height: 20px;
 }
 
+.checklist-count.done {
+    background-color: var(--ready);
+    color: var(--dark-green-text);
+}
+
 /* checlist items */
 .checklist {
     display: flex;

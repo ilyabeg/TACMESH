@@ -3,6 +3,7 @@ import '../../../styles/main-section/users-section/forceList.css';
 import { FilterOption } from './Filter';
 import { useMissionPkgContext } from '../../../App';
 import { validUserId } from '../../../utils/UserValidation';
+import { sendMessage } from '../../../ipc/ipcHandler';
 
 // roles by the filter record definitions to 
 // filter out the unselected roles
@@ -45,7 +46,29 @@ export default function ForceList({ filter }: ForceListProps) {
     const issueKey = (userId: string) => {
         if (userId.trim() === '') return;
 
-        // To DO... 
+        // request the user keys from the backend
+        //
+        async function getUserKeys() {
+            const response = await sendMessage("issueUserKeys", { "userId": userId });
+            if (response) {
+
+                // get response data
+                //
+                const resId = response["userId"];
+                const resEcdh = response["ecdhPublicKey"];
+                const resEcdsa = response["ecdsaPublicKey"];
+
+                // find the user inside the users list 
+                // and update his keys and status
+                //
+                updatePkg("users", users.map(user => (
+                    user.id === resId
+                        ? { ...user, ecdhKey: resEcdh, ecdsaKey: resEcdsa, status: UserStatus.ISSUED }
+                        : user
+                )));
+            }
+        }
+        getUserKeys(); // execute the request function
     }
 
     // remove user click handler
@@ -113,7 +136,7 @@ export default function ForceList({ filter }: ForceListProps) {
                                             Issue Keys
                                         </button>
                                         :
-                                        <span>ECDSA {user.ecdsaKey} / ECDH {user.ecdhKey}</span>
+                                        <span>ECDSA {user.ecdsaKey.slice(0, 6)}... / ECDH {user.ecdhKey.slice(0, 6)}...</span>
                                     }
                                 </td>
 
