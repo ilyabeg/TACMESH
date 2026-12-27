@@ -2,31 +2,39 @@ import '../../../styles/main-section/dem-section/dem.css';
 import { FolderPlusCorner } from 'lucide-react';
 import { Trash } from 'lucide-react';
 import { Map } from 'lucide-react';
-import { useRef, type ChangeEvent } from 'react';
 import { useMissionPkgContext } from '../../../App';
 import ElevationMap from './ElevationMap';
 import RescueInput from './rescue/RescueInput';
 import HostilesInput from './hostiles/HostilesInput';
+import { sendMessage } from '../../../ipc/ipcHandler';
+import { useState } from 'react';
 
 export default function DemWindow() {
 
-    // invisible file input html tag reference
+    // hold the Digital Elevation Model file bytes state
     //
-    const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const [demFileBytes, setDemBytes] = useState<string | null>(null);
 
     const { pkg, updatePkg } = useMissionPkgContext(); // access mission package context
-    const demFile: File | null = pkg.demFile;
+    const demFile: string | null = pkg.demFile;
 
-    // file input handler
+    // DEM file select click handler
     //
-    const handleFileInput = (event: ChangeEvent<HTMLInputElement>) => {
-
-        // check if valid file
+    const onSelectFile = () => {
+        // request dem file from backend via IPC
         //
-        const file: File | undefined = event.target.files?.[0];
-        if (!file) return;
+        async function selectDem() {
+            const response = await sendMessage("selectDemFile", null);
 
-        updatePkg('demFile', file); // set new file
+            // update package with the file path 
+            // and set the file bytes state
+            //
+            if (response) {
+                updatePkg('demFile', response["filePath"]);
+                setDemBytes(response["fileBytes"]);
+            }
+        }
+        selectDem(); // execute function        
     }
 
     return (
@@ -61,6 +69,7 @@ export default function DemWindow() {
                             updatePkg('demFile', null);
                             updatePkg('rescuePoint', null);
                             updatePkg('hostilePoints', []);
+                            setDemBytes(null);
                         }}>
                             <Trash className="icon clear-map" />
                         </button>
@@ -70,18 +79,11 @@ export default function DemWindow() {
 
                 <div className={`dem-window ${demFile ? 'filled' : 'empty'}`}>
 
-                    {demFile && <ElevationMap demFile={demFile} />}
+                    {demFile && demFileBytes && <ElevationMap demFileBytes={demFileBytes} />}
 
                     {!demFile &&
                         <div className='missing-map-container'>
-                            <input
-                                ref={fileInputRef}
-                                type='file'
-                                accept='.dt2'
-                                style={{ display: 'none' }}
-                                onChange={(event) => handleFileInput(event)} />
-
-                            <button className='folder-btn' onClick={() => fileInputRef.current?.click()}>
+                            <button className='folder-btn' onClick={onSelectFile}>
                                 <FolderPlusCorner className="icon folder" />
                             </button>
 

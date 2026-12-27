@@ -42,15 +42,23 @@ const DataStart = 3428;
 
 // method to get the dted file bytes
 //
-export async function getDtedBytes(dtedFile: File): Promise<ArrayBuffer> {
+export function getDtedBytes(fileBytesString: string): ArrayBuffer {
 
-    if (!dtedFile.name.toLowerCase().endsWith('.dt2'))
-        throw new Error('The provided file must be a .dt2 file.');
-
-    // get the binary bytes of the dted file
+    // decode the base64 dted file bytes string into a binary string
+    // where each char is a byte between 0-255 of the original value
     //
-    const fileBytes: ArrayBuffer = await dtedFile.arrayBuffer();
-    return fileBytes;
+    const binaryBytes = atob(fileBytesString);
+
+    // create the array buffer the size of the bytes
+    //
+    const dtedBytes = new Uint8Array(binaryBytes.length);
+
+    // set each byte in the binary srting in the byte array
+    //
+    for (let i = 0; i < binaryBytes.length; i++) {
+        dtedBytes[i] = binaryBytes.charCodeAt(i);
+    }
+    return dtedBytes.buffer;
 }
 
 // method to get the User Header Label (UHL) from

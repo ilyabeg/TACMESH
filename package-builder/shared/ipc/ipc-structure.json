@@ -8,6 +8,7 @@
         "calculateViewshed": "calculateViewshed",
         "signPkg": "signPkg",
         "issueUserKeys": "issueUserKeys",
-        "exportPkg": "exportPkg"
+        "exportPkg": "exportPkg",
+        "selectDemFile": "selectDemFile"
     }
 }

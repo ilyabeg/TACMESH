@@ -19,7 +19,8 @@ public enum IpcCommand
     CalculateViewshed,
     SignPkg,
     IssueUserKeys,
-    ExportPkg
+    ExportPkg,
+    SelectDemFile
 }
 
 /// <summary>

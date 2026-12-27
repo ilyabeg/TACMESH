@@ -14,13 +14,13 @@ export type Point = {
 export type MissionPackage = {
     missionId: string,
     version: number,
-    publicKey: Uint8Array, // unsingned byte array = byte[]
+    publicKey: string,
     users: ForceUser[],
     demFile: string | null,
     rescuePoint: Point | null,
-    signature: Uint8Array,
+    signature: string,
     hostilePoints: Point[] | null,
-    hostilesViewshed: Uint8Array | null,
+    hostilesViewshed: string | null,
     scenarioParams: ScenarioParameters | null
 }
 
@@ -29,11 +29,11 @@ export type MissionPackage = {
 export const DefaultPackage: MissionPackage = {
     missionId: '',
     version: -1,
-    publicKey: new Uint8Array(),
+    publicKey: '',
     users: [],
     demFile: null,
     rescuePoint: null,
-    signature: new Uint8Array(),
+    signature: '',
     hostilePoints: [],
     hostilesViewshed: null,
     scenarioParams: DefaultScenarioParams

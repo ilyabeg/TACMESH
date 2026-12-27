@@ -1,27 +1,27 @@
-import { useContext } from 'react';
 import '../../styles/details/details.css';
 import Checklist from './checklist/Checklist';
 import DetailItem from './DetailItem';
-import { MissionPkgContext } from '../../App.tsx';
-import type { MissionPackage } from '../../types/MissionPackage.ts';
+import { useMissionPkgContext } from '../../App.tsx';
 
 export default function PackageDetails() {
 
-    const pkgContext = useContext(MissionPkgContext); // use the package context
-    const pkg: MissionPackage | undefined = pkgContext?.pkg;
+    const { pkg } = useMissionPkgContext(); // access package context
 
-    // missing string to indicate missing detail
+    // pull the Digital Elevation Model file 
+    // name from the file path string
     //
-    const missing: string = "Missing";
+    const demFileName = pkg.demFile?.replaceAll('\\', '/').split('/').pop();
+
+    const missing: string = "Missing"; // missing string to indicate missing detail
 
     // mapped items
     //
     const detailsItems = [
-        { label: 'Mission ID', value: pkg?.missionId ? (pkg?.missionId.length > 0 ? pkg?.missionId : missing) : missing },
-        { label: 'Version', value: pkg?.version ? pkg?.version.toFixed(1) : missing },
-        { label: 'DEM', value: pkg?.demFile ? pkg?.demFile.name : missing },
-        { label: 'Rescue Point', value: pkg?.rescuePoint ? `${pkg?.rescuePoint.x.toFixed(5)},${pkg?.rescuePoint.y.toFixed(5)}` : missing },
-        { label: 'Hostiles', value: pkg?.hostilePoints ? `${pkg?.hostilePoints.length} mapped` : missing }
+        { label: 'Mission ID', value: pkg.missionId ? (pkg.missionId.length > 0 ? pkg.missionId : missing) : missing },
+        { label: 'Version', value: pkg.version ? pkg.version.toFixed(1) : missing },
+        { label: 'DEM', value: demFileName ? demFileName : missing },
+        { label: 'Rescue Point', value: pkg.rescuePoint ? `${pkg.rescuePoint.x.toFixed(5)},${pkg.rescuePoint.y.toFixed(5)}` : missing },
+        { label: 'Hostiles', value: pkg.hostilePoints ? `${pkg.hostilePoints.length} mapped` : missing }
     ];
 
     return (

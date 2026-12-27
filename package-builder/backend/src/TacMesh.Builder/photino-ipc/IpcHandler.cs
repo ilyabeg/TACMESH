@@ -33,6 +33,7 @@ public class IpcHandler
             [IpcCommand.SignPkg] = new SignHandler(),
             [IpcCommand.IssueUserKeys] = new KeyHandler(),
             [IpcCommand.ExportPkg] = new ExportHandler(database, window),
+            [IpcCommand.SelectDemFile] = new DemFileHandler(window)
         };
     }
 
