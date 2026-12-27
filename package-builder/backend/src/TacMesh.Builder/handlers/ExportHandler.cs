@@ -63,7 +63,7 @@ public class ExportHandler : IHandler
             //
             MissionPackage package = MissionPackage.Deserialize(payload);
 
-            string? zipLocation = GetZipLocation(package.MissionId); // ask user for the exported pkg zip
+            string? zipLocation = GetZipLocation(); // ask user for the exported pkg zip
 
             // return failure if user cancelled the save location
             //
@@ -88,7 +88,7 @@ public class ExportHandler : IHandler
     /// Asks the user for the location in which to save the zip archive
     /// </summary>
     /// <returns>The selected location to save the zip file by the user</returns>
-    private string? GetZipLocation(string missionId)
+    private string? GetZipLocation()
     {
         // photino window save file dialog (works cross platform)
         //
@@ -101,7 +101,6 @@ public class ExportHandler : IHandler
         {
             location = _window.ShowSaveFile(
                 title: "Package save location",
-                defaultPath: $"{missionId}.tacpkg", // the default name
                 filters: [("TACMESH Mission Package", ["tacpkg"])]
             );
         });

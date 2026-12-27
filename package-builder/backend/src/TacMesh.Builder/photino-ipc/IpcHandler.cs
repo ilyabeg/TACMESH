@@ -21,10 +21,28 @@ public class IpcHandler
     // IPC message serializer for the provided IPC messages
     private readonly IpcMessageSerializer _serializer;
 
+    /// <summary>
+    /// Digital Elevation Model request listener for ui DEM file request listening
+    /// </summary>
+    private readonly DemRequestListener _demRequestListener;
+
     // constructor
     public IpcHandler(PackageBuilderDatabase database, PhotinoWindow window)
     {
         _serializer = new IpcMessageSerializer();
+
+        // create the DEM request listener
+        //
+        _demRequestListener = new DemRequestListener();
+        _demRequestListener.Start();
+
+        // inject the listener url into the DemFileHandler
+        // and attach event handler
+        //
+        DemFileHandler demFileHandler = new DemFileHandler(
+            window, _demRequestListener.Url
+        );
+        demFileHandler.OnFileSelect += _demRequestListener.SaveFilePath;
 
         _handlers = new Dictionary<IpcCommand, IHandler>()
         {
@@ -33,7 +51,7 @@ public class IpcHandler
             [IpcCommand.SignPkg] = new SignHandler(),
             [IpcCommand.IssueUserKeys] = new KeyHandler(),
             [IpcCommand.ExportPkg] = new ExportHandler(database, window),
-            [IpcCommand.SelectDemFile] = new DemFileHandler(window)
+            [IpcCommand.SelectDemFile] = demFileHandler
         };
     }
 

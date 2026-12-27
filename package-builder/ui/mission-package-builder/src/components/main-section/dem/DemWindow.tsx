@@ -11,9 +11,10 @@ import { useState } from 'react';
 
 export default function DemWindow() {
 
-    // hold the Digital Elevation Model file bytes state
+    // hold the Digital Elevation Model file bytes
+    // request listener url state
     //
-    const [demFileBytes, setDemBytes] = useState<string | null>(null);
+    const [demListenerUrl, setDemUrl] = useState<string | null>(null);
 
     const { pkg, updatePkg } = useMissionPkgContext(); // access mission package context
     const demFile: string | null = pkg.demFile;
@@ -31,10 +32,10 @@ export default function DemWindow() {
             //
             if (response) {
                 updatePkg('demFile', response["filePath"]);
-                setDemBytes(response["fileBytes"]);
+                setDemUrl(response["listenerUrl"]);
             }
         }
-        selectDem(); // execute function        
+        selectDem(); // execute function
     }
 
     return (
@@ -69,7 +70,7 @@ export default function DemWindow() {
                             updatePkg('demFile', null);
                             updatePkg('rescuePoint', null);
                             updatePkg('hostilePoints', []);
-                            setDemBytes(null);
+                            setDemUrl(null);
                         }}>
                             <Trash className="icon clear-map" />
                         </button>
@@ -79,7 +80,7 @@ export default function DemWindow() {
 
                 <div className={`dem-window ${demFile ? 'filled' : 'empty'}`}>
 
-                    {demFile && demFileBytes && <ElevationMap demFileBytes={demFileBytes} />}
+                    {demFile && demListenerUrl && <ElevationMap demListenerUrl={demListenerUrl} demFile={demFile} />}
 
                     {!demFile &&
                         <div className='missing-map-container'>

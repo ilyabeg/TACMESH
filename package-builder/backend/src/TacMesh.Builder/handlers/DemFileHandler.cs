@@ -10,10 +10,19 @@ public class DemFileHandler : IHandler
     // photino window to open user select file dialog
     private readonly PhotinoWindow _window;
 
+    // dem file request listener url to supply the ui with it
+    private readonly string _listenerUrl;
+
+    /// <summary>
+    /// public file selected event for the Digital Elevation Model
+    /// </summary>
+    public event EventHandler<string>? OnFileSelect;
+
     // constructor
-    public DemFileHandler(PhotinoWindow window)
+    public DemFileHandler(PhotinoWindow window, string listenerUrl)
     {
         _window = window;
+        _listenerUrl = listenerUrl;
     }
 
     /// <summary>
@@ -45,9 +54,7 @@ public class DemFileHandler : IHandler
         if (string.IsNullOrWhiteSpace(filePath))
             return new IpcMessage(IpcType.Response, IpcCommand.SelectDemFile, null);
 
-        // pull the file bytes as a string
-        //
-        string fileBytes = Convert.ToBase64String(File.ReadAllBytes(filePath));
+        OnFileSelect?.Invoke(this, filePath); // invoke file selected event
 
         IpcMessage response = new IpcMessage(
             IpcType.Response,
@@ -55,7 +62,7 @@ public class DemFileHandler : IHandler
             new JsonObject()
             {
                 ["filePath"] = filePath,
-                ["fileBytes"] = fileBytes
+                ["listenerUrl"] = _listenerUrl
             }
         );
         return response;

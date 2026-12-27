@@ -34,11 +34,20 @@ namespace TacMesh.Builder
             IpcListener ipcListener = new IpcListener(window, new IpcHandler(database, window));
 
             if (isDev)
+            {
                 // if on dev mode, loads localhost window
                 window.Load(new Uri("http://localhost:5173"));
+            }
             else
+            {
+                // disable console logging when in production mode
+                // to not waste time on console outputs
+                //
+                window.SetLogVerbosity(0);
+
                 // loads from <output-dir>/wwwroot/index.html
                 window.Load("wwwroot/index.html");
+            }
 
             window.WaitForClose(); // block main thread here until ui window closes
         }

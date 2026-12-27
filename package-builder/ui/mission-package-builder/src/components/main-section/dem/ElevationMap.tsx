@@ -49,7 +49,8 @@ const enemyIcon = L.divIcon({
 });
 
 export interface ElevationMapProps {
-    demFileBytes: string
+    demListenerUrl: string,
+    demFile: string
 }
 
 // --- leafleat map creating constants ---
@@ -57,7 +58,7 @@ const IsraelLat = 31.5;
 const IsraelLon = 35.0;
 const IsraelZoom = 9;
 
-export default function ElevationMap({ demFileBytes }: ElevationMapProps) {
+export default function ElevationMap({ demListenerUrl, demFile }: ElevationMapProps) {
 
     const { pkg, updatePkg } = useMissionPkgContext(); // access mission package context
 
@@ -95,36 +96,39 @@ export default function ElevationMap({ demFileBytes }: ElevationMapProps) {
     }, []);
 
     useEffect(() => {
-        if (!mapRef.current) return;
+        async function loadElevationModel() {
+            if (!mapRef.current) return;
 
-        // convert the DEM file bytes string into an Array Buffer
-        //
-        const fileBytes: ArrayBuffer = getDtedBytes(demFileBytes);
-        if (!mapRef.current) return; // re-check in case use clicked mid load
+            // convert the DEM file bytes string into an Array Buffer
+            //
+            const fileBytes: ArrayBuffer = await getDtedBytes(demListenerUrl);
+            if (!mapRef.current) return; // re-check in case use clicked mid load
 
-        const { ogLat, ogLon, rows, cols } = pullOriginAndDimensions(fileBytes);
-        const { minElevation, maxElevation, elevationArr } = getElevationsData(fileBytes, rows, cols);
+            const { ogLat, ogLon, rows, cols } = pullOriginAndDimensions(fileBytes);
+            const { minElevation, maxElevation, elevationArr } = getElevationsData(fileBytes, rows, cols);
 
-        // create the elevation colored image url
-        //
-        const elevationImgUrl: string = createElivationImage(elevationArr, minElevation, maxElevation, rows, cols);
-        const map = mapRef.current; // get map object
+            // create the elevation colored image url
+            //
+            const elevationImgUrl: string = createElivationImage(elevationArr, minElevation, maxElevation, rows, cols);
+            const map = mapRef.current; // get map object
 
-        // set map bounds.
-        // every .dt2 tile spans exactly 1 degree x 1 degree, 
-        // so the 2nd bound corner is always +1 on both lat & lon
-        //
-        const mapBounds: L.LatLngBoundsExpression = [
-            [ogLat, ogLon],
-            [ogLat + 1, ogLon + 1]
-        ];
+            // set map bounds.
+            // every .dt2 tile spans exactly 1 degree x 1 degree, 
+            // so the 2nd bound corner is always +1 on both lat & lon
+            //
+            const mapBounds: L.LatLngBoundsExpression = [
+                [ogLat, ogLon],
+                [ogLat + 1, ogLon + 1]
+            ];
 
-        // set img overlay, rescue point, and bind map
-        // 
-        imgOverlayRef.current = setImgOverlay(map, elevationImgUrl, imgOverlayRef.current, mapBounds);
-        bindMapBorders(map, mapBounds);
+            // set img overlay, rescue point, and bind map
+            // 
+            imgOverlayRef.current = setImgOverlay(map, elevationImgUrl, imgOverlayRef.current, mapBounds);
+            bindMapBorders(map, mapBounds);
+        }
+        loadElevationModel(); // execute function
 
-    }, [demFileBytes]);
+    }, [demListenerUrl, demFile]);
 
     // effect to add click handler to the map 
     //
