@@ -1,8 +1,9 @@
+using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
-using TacMesh.Builder.database;
 using TacMesh.Builder.interfaces;
 using TacMesh.Builder.photino_ipc;
 using TacMesh.Core.assets.cryptography;
+using TacMesh.Core.assets.mission_package;
 using TacMesh.Core.interfaces.cryptography;
 
 namespace TacMesh.Builder.handlers;
@@ -12,12 +13,17 @@ namespace TacMesh.Builder.handlers;
 /// </summary>
 public class KeyHandler : IHandler
 {
+    /// <summary>
+    /// Dictionary holding the issued keys entries for each user
+    /// </summary>
+    private readonly ConcurrentDictionary<string, PrivateUserKeys> _issuedKeys;
     private readonly EcdhKeyExchange _ecdh;
     private readonly EcdsaDigitalSigner _ecdsa;
 
     // constructor
-    public KeyHandler()
+    public KeyHandler(ConcurrentDictionary<string, PrivateUserKeys> issuedKeys)
     {
+        _issuedKeys = issuedKeys;
         _ecdh = new EcdhKeyExchange();
         _ecdsa = new EcdsaDigitalSigner();
     }
@@ -39,6 +45,10 @@ public class KeyHandler : IHandler
         KeyExchangePair ecdhKeyPair = _ecdh.GenerateKeyPair();
         DigitalSignatureKeys ecdsaKeyPair = _ecdsa.GenerateKeys();
 
+        // save user private keys entry
+        //
+        SaveUserKeys(userId, ecdhKeyPair.PrivateKey, ecdsaKeyPair.PrivateKey);
+
         // create the response IPC messages
         //
         IpcMessage response = new IpcMessage(
@@ -57,4 +67,10 @@ public class KeyHandler : IHandler
         );
         return response;
     }
+
+    // adds or updates the user and his private 
+    // keys into the issued keys dictionary
+    //
+    private void SaveUserKeys(string userId, byte[] privateEcdh, byte[] privateEcdsa)
+        => _issuedKeys[userId] = new PrivateUserKeys(privateEcdh, privateEcdsa);
 }

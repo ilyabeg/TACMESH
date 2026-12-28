@@ -7,6 +7,8 @@ using TacMesh.Builder.interfaces;
 using TacMesh.Builder.photino_ipc;
 using TacMesh.Builder.database.tables;
 using TacMesh.Core.assets.mission_package;
+using System.Collections.Concurrent;
+using System.Text.Json;
 
 namespace TacMesh.Builder.handlers;
 
@@ -17,6 +19,9 @@ public class ExportHandler : IHandler
 
     // Photino window reference to open a file save dialog for the user
     private readonly PhotinoWindow _window;
+
+    // Dictionary holding the issued keys entries for each user
+    ConcurrentDictionary<string, PrivateUserKeys> _issuedKeys;
 
     // constant success response IPC message
     private readonly IpcMessage _success = new IpcMessage(
@@ -39,10 +44,11 @@ public class ExportHandler : IHandler
     );
 
     // constructor
-    public ExportHandler(PackageBuilderDatabase database, PhotinoWindow window)
+    public ExportHandler(PackageBuilderDatabase database, PhotinoWindow window, ConcurrentDictionary<string, PrivateUserKeys> issuedKeys)
     {
         _database = database;
         _window = window;
+        _issuedKeys = issuedKeys;
     }
 
     /// <summary>
@@ -70,11 +76,13 @@ public class ExportHandler : IHandler
             if (string.IsNullOrWhiteSpace(zipLocation))
                 return _failure;
 
-            // create the zip archive for the mission package 
-            // at the selected location
+            // create the zip archive for the mission package
+            // and users keys at the selected location
             //
-            CreatePackageZip(package, zipLocation!);
-            SaveToDatabase(package);
+            CreatePackageZip(package, zipLocation);
+            CreateKeysDirectory(package.Users, zipLocation);
+
+            SaveToDatabase(package); // commit to database
             return _success;
         }
         catch (Exception e)
@@ -178,6 +186,53 @@ public class ExportHandler : IHandler
     }
 
     private static byte[] GetRawBytes(string json) => Encoding.UTF8.GetBytes(json);
+
+    /// <summary>
+    /// Creates a directory next to the package zip 
+    /// file location for each user's private keys
+    /// in order to copy them to each user on startup
+    /// </summary>
+    /// <param name="users">The package users list</param>
+    /// <param name="zipLocation">The package zip location</param>
+    private void CreateKeysDirectory(List<ForceUser> users, string zipLocation)
+    {
+        // create the directory for the keys next 
+        // to the package zip directory
+        //
+        string keysDirectory = CreateKeysDirectory(zipLocation);
+
+        foreach (ForceUser user in users)
+        {
+            if (_issuedKeys.TryGetValue(user.Id, out PrivateUserKeys? userKeys))
+            {
+                string keyFile = Path.Combine(keysDirectory, $"{user.Id}.bin");
+                File.WriteAllBytes(keyFile, JsonSerializer.SerializeToUtf8Bytes(userKeys));
+            }
+            else
+                throw new Exception($"[Export Handler] User \"{user.Id}\" was not issued keys.");
+        }
+    }
+
+    // creates the keys directory base on the 
+    // package zip location and name
+    //
+    private string CreateKeysDirectory(string zipLocation)
+    {
+        // create users keys directory next to zip location
+        // 
+        string zipDirectory = Path.GetDirectoryName(zipLocation)!;
+        string pkgName = Path.GetFileNameWithoutExtension(zipLocation);
+        string keysDirectory = Path.Combine(zipDirectory, $"{pkgName}-keys");
+
+        // if directory exists already for this specific package
+        // clear it and all it's files before creating it again
+        //
+        if (Directory.Exists(keysDirectory))
+            Directory.Delete(keysDirectory, recursive: true);
+
+        Directory.CreateDirectory(keysDirectory);
+        return keysDirectory;
+    }
 
     /// <summary>
     /// Saves the Mission Package data into the Builder Database

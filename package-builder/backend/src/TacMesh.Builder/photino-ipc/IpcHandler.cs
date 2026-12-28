@@ -1,7 +1,9 @@
+using System.Collections.Concurrent;
 using Photino.NET;
 using TacMesh.Builder.database;
 using TacMesh.Builder.handlers;
 using TacMesh.Builder.interfaces;
+using TacMesh.Core.assets.mission_package;
 
 namespace TacMesh.Builder.photino_ipc;
 
@@ -44,13 +46,17 @@ public class IpcHandler
         );
         demFileHandler.OnFileSelect += _demRequestListener.SaveFilePath;
 
+        // create issued keys dict for KeyHandler & ExportHandler
+        //
+        ConcurrentDictionary<string, PrivateUserKeys> issuedKeys = new();
+
         _handlers = new Dictionary<IpcCommand, IHandler>()
         {
             [IpcCommand.GetPkgVersion] = new PkgVersionHandler(),
             [IpcCommand.CalculateViewshed] = new ViewshedHandler(),
             [IpcCommand.SignPkg] = new SignHandler(),
-            [IpcCommand.IssueUserKeys] = new KeyHandler(),
-            [IpcCommand.ExportPkg] = new ExportHandler(database, window),
+            [IpcCommand.IssueUserKeys] = new KeyHandler(issuedKeys),
+            [IpcCommand.ExportPkg] = new ExportHandler(database, window, issuedKeys),
             [IpcCommand.SelectDemFile] = demFileHandler
         };
     }

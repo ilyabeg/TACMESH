@@ -7,6 +7,11 @@ public enum UserRole
     Soldier, Medic, Commander
 }
 
+/// <summary>
+/// Definition of the user's private keys for ECDH & ECDSA
+/// </summary>
+public record PrivateUserKeys(byte[] PrivateEcdh, byte[] PrivateEcdsa);
+
 public class ForceUser
 {
     [JsonInclude]
