@@ -126,25 +126,25 @@ public class ExportHandler : IHandler
         // create metadata json file
         //
         string metadata = package.SerializeMetadata();
-        CreateZipEntry(archive, entryName: "metadata.json", GetRawBytes(metadata));
+        CreateZipEntry(archive, entryName: MissionPackage.MetadataEntry, GetRawBytes(metadata));
 
         // create users json file
         //
         string users = package.SerializeUsers();
-        CreateZipEntry(archive, entryName: "users.json", GetRawBytes(users));
+        CreateZipEntry(archive, entryName: MissionPackage.UsersEntry, GetRawBytes(users));
 
         // create security directory with key & signature files
         //
         byte[] missionKey = package.PublicKey;
         byte[] signature = package.Signature;
-        CreateZipEntry(archive, entryName: "security/mission_key.bin", missionKey);
-        CreateZipEntry(archive, entryName: "security/signature.bin", signature);
+        CreateZipEntry(archive, entryName: MissionPackage.MissionKeyEntry, missionKey);
+        CreateZipEntry(archive, entryName: MissionPackage.SignatureEntry, signature);
 
         // create elevation directory with dted & viewshed (if exists) files
         //
-        CreateZipEntry(archive, entryName: "elevation/elevation_model.dt2", package.DemFile);
+        CreateZipEntry(archive, entryName: MissionPackage.ElevationEntry, package.DemFile);
         if (package.HostilesViewshed != null)
-            CreateZipEntry(archive, entryName: "elevation/enemy_viewshed.bin", package.HostilesViewshed);
+            CreateZipEntry(archive, entryName: MissionPackage.ViewshedEntry, package.HostilesViewshed);
     }
 
     /// <summary>

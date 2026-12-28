@@ -1,10 +1,9 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using TacMesh.Builder.database;
 using TacMesh.Builder.interfaces;
 using TacMesh.Builder.photino_ipc;
 using TacMesh.Core.assets.cryptography;
+using TacMesh.Core.assets.mission_package;
 using TacMesh.Core.interfaces.cryptography;
 
 namespace TacMesh.Builder.handlers;
@@ -64,13 +63,10 @@ public class SignHandler : IHandler
         if (payload == null)
             throw new JsonException("[Sign Handler] Expected IPC message payload but got null.");
 
-        // remove unwanted data for signature
-        // 
-        payload.Remove("publicKey");
-        payload.Remove("signature");
-
-        // return the IPC message payload as bytes
+        // deserialize the payload into a mission package
+        // and return the package bytes for signing
         //
-        return Encoding.UTF8.GetBytes(payload.ToJsonString());
+        MissionPackage missionPackage = MissionPackage.Deserialize(payload);
+        return missionPackage.GetBytesForSignature();
     }
 }
