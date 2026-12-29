@@ -1,110 +1,111 @@
-using TacMesh.Core.database;
-
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using TacMesh.Core.assets.cryptography;
+using TacMesh.Core.assets.graph;
+using TacMesh.Core.assets.mission_package;
+using TacMesh.Core.interfaces.cryptography;
 namespace TacMesh.Tests;
 
 public class UnitTest1
 {
-    [Fact]
-    public void Test_new_NodeDatabase()
+    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
     {
-        // Create a fresh database for this test run (unique name avoids leftover rows from previous runs)
-        string nodeId = "test_" + Guid.NewGuid().ToString("N")[..8];
-        NodeDatabase db = new NodeDatabase(nodeId);
+        Converters = { new JsonStringEnumConverter() }
+    };
 
-        // Fixed timestamp (round milliseconds so it matches exactly after Unix ms conversion)
-        DateTime timestamp = new DateTime(2026, 12, 9, 12, 0, 0, DateTimeKind.Local);
+    [Fact]
+    public void ValidPackage_LoadsAndVerifies()
+    {
+        (string pkgPath, _) = CreateSignedPackage();
 
-        // Create one sample record for each of the 5 tables
-        var pendingMsg = new PendingMessageRecord(
-            Message_id: Guid.NewGuid(),
-            Priority: 5,
-            Ttl: 60_000,
-            Created_ms: timestamp,
-            Copies_transferred: NodeDatabase.DEFAULT_COPIES_TRANSFERRED,
-            Raw_packet: [1, 2, 3]
-        );
+        MissionPackage loaded = new MissionPackageLoader(new EcdsaDigitalSigner()).LoadAndVerify(pkgPath);
 
-        var forwardedMsg = new ForwardedMessageUpsertRecord(
-            Message_id: Guid.NewGuid(),
-            Timestamp_ms: timestamp,
-            Hop_count: 2
-        );
+        Assert.Equal("OP-ALPHA", loaded.MissionId);
+        Assert.Equal(2, loaded.Users.Count);
+    }
 
-        var location = new LocationRecord(
-            Source_id: "node_1",
-            Location_x: 10.5,
-            Location_y: 20.5,
-            Digital_signature: [4, 5, 6]
-        );
+    [Fact]
+    public void TamperedPackage_Throws()
+    {
+        (string pkgPath, _) = CreateSignedPackage();
 
-        var woundedEvent = new WoundedEventRecord(
-            Event_id: 1,
-            Location_x: 30.5,
-            Location_y: 40.5,
-            Urgency_level: 8,
-            Timestamp_ms: timestamp,
-            Chosen_route: [7, 8, 9]
-        );
+        // Tamper with users.json inside the zip
+        using (ZipArchive zip = ZipFile.Open(pkgPath, ZipArchiveMode.Update))
+        {
+            zip.GetEntry(MissionPackage.UsersEntry)!.Delete();
+            WriteEntry(zip, MissionPackage.UsersEntry, Encoding.UTF8.GetBytes("[]"));
+        }
 
-        var securityState = new SecurityStateUpsertRecord(
-            Node_id: "node_1",
-            Key_state: [10, 11, 12],
-            Sender_counter: 42
-        );
+        MissionPackageLoader loader = new MissionPackageLoader(new EcdsaDigitalSigner());
+        Assert.Throws<Exception>(() => loader.LoadAndVerify(pkgPath));
+    }
 
-        // --- Act ---
+    [Fact]
+    public void TwoNodes_EncryptAndAuthenticate_NoHandshake()
+    {
+        (string pkgPath, var privKeys) = CreateSignedPackage();
+        EcdsaDigitalSigner ecdsa = new EcdsaDigitalSigner();
+        KeyProvider keyProvider = new KeyProvider(new EcdhKeyExchange(), new HkdfKeyDerivation(HashAlgorithmName.SHA256));
+        AesGcmCipher aes = new AesGcmCipher();
 
-        // Write one row into each table
-        db.InsertIntoPendingMessages(pendingMsg);
-        db.AddOrUpdateForwardedMessages(forwardedMsg);
-        db.AddOrUpdateLocations(location);
-        db.InsertIntoWoundedEvents(woundedEvent);
-        db.AddOrUpdateSecurityState(securityState);
+        // Both nodes verify the same .tacpkg at startup (never met before)
+        MissionPackage pkg = new MissionPackageLoader(ecdsa).LoadAndVerify(pkgPath);
+        ForceUser soldierPub = pkg.Users.Single(u => u.Id == "Soldier-1");
+        ForceUser medicPub = pkg.Users.Single(u => u.Id == "Medic-1");
 
-        // Read back all rows from each table
-        List<PendingMessageRecord> pendingRows = db.ReadPendingMessages();
-        List<ForwardedMessageRecord> forwardedRows = db.ReadForwardedMessages();
-        List<LocationRecord> locationRows = db.ReadLocations();
-        List<WoundedEventRecord> woundedRows = db.ReadWoundedEvents();
-        List<SecurityStateRecord> securityRows = db.ReadSecurityState();
+        // Soldier-1 encrypts & signs first message to Medic-1 (no handshake!)
+        byte[] msg = Encoding.UTF8.GetBytes("Need medic at grid 34,12");
+        KeyProviderOutput sendKey = keyProvider.ProvideKey(privKeys["Soldier-1"].PrivateEcdh, medicPub.EcdhKey, Crypto.EncryptionKeySize);
+        AuthenticatedEncryption encrypted = aes.Encrypt(msg, sendKey.OutputKey);
+        byte[] sig = ecdsa.Sign(encrypted.Ciphertext, privKeys["Soldier-1"].PrivateEcdsa);
 
-        // --- Assert ---
+        // Medic-1 verifies Soldier-1 offline & decrypts the message
+        Assert.True(ecdsa.Verify(encrypted.Ciphertext, sig, soldierPub.EcdsaKey));
+        KeyProviderOutput recvKey = keyProvider.ProvideKey(privKeys["Medic-1"].PrivateEcdh, soldierPub.EcdhKey, Crypto.EncryptionKeySize, sendKey.Salt);
+        Assert.Equal("Need medic at grid 34,12", Encoding.UTF8.GetString(aes.Decrypt(encrypted, recvKey.OutputKey)));
+    }
 
-        // 1. Verify pending_messages row matches what we inserted
-        PendingMessageRecord savedPending = Assert.Single(pendingRows);
-        Assert.Equal(pendingMsg.Message_id, savedPending.Message_id);
-        Assert.Equal(pendingMsg.Priority, savedPending.Priority);
-        Assert.Equal(pendingMsg.Ttl, savedPending.Ttl);
-        Assert.Equal(pendingMsg.Created_ms, savedPending.Created_ms);
-        Assert.Equal(pendingMsg.Copies_transferred, savedPending.Copies_transferred);
-        Assert.Equal(pendingMsg.Raw_packet, savedPending.Raw_packet);
+    // --- Tiny helper: creates a real signed .tacpkg + each user's PrivateUserKeys ---
+    private static (string pkgPath, Dictionary<string, PrivateUserKeys> privKeys) CreateSignedPackage()
+    {
+        EcdhKeyExchange ecdh = new EcdhKeyExchange();
+        EcdsaDigitalSigner ecdsa = new EcdsaDigitalSigner();
+        var privKeys = new Dictionary<string, PrivateUserKeys>();
+        var users = new List<object>();
 
-        // 2. Verify forwarded_messages row matches what we inserted
-        ForwardedMessageRecord savedForwarded = Assert.Single(forwardedRows);
-        Assert.Equal(forwardedMsg.Message_id, savedForwarded.Message_id);
-        Assert.Equal(forwardedMsg.Timestamp_ms, savedForwarded.Timestamp_ms);
-        Assert.Equal(forwardedMsg.Hop_count, savedForwarded.Hop_count);
+        foreach (var (id, role) in new[] { ("Soldier-1", UserRole.Soldier), ("Medic-1", UserRole.Medic) })
+        {
+            KeyExchangePair dh = ecdh.GenerateKeyPair();
+            DigitalSignatureKeys ds = ecdsa.GenerateKeys();
+            privKeys[id] = new PrivateUserKeys(dh.PrivateKey, ds.PrivateKey);
+            users.Add(new { id, role, ecdhKey = dh.PublicKey, ecdsaKey = ds.PublicKey });
+        }
 
-        // 3. Verify locations row matches what we inserted
-        LocationRecord savedLocation = Assert.Single(locationRows);
-        Assert.Equal(location.Source_id, savedLocation.Source_id);
-        Assert.Equal(location.Location_x, savedLocation.Location_x);
-        Assert.Equal(location.Location_y, savedLocation.Location_y);
-        Assert.Equal(location.Digital_signature, savedLocation.Digital_signature);
+        byte[] meta = JsonSerializer.SerializeToUtf8Bytes(new { missionId = "OP-ALPHA", version = 1.0, rescuePoint = new Location(10, 20) }, _json);
+        byte[] usersBytes = JsonSerializer.SerializeToUtf8Bytes(users, _json);
+        byte[] dem = [1, 2, 3, 4];
 
-        // 4. Verify wounded_events row matches what we inserted
-        WoundedEventRecord savedWounded = Assert.Single(woundedRows);
-        Assert.Equal(woundedEvent.Event_id, savedWounded.Event_id);
-        Assert.Equal(woundedEvent.Location_x, savedWounded.Location_x);
-        Assert.Equal(woundedEvent.Location_y, savedWounded.Location_y);
-        Assert.Equal(woundedEvent.Urgency_level, savedWounded.Urgency_level);
-        Assert.Equal(woundedEvent.Timestamp_ms, savedWounded.Timestamp_ms);
-        Assert.Equal(woundedEvent.Chosen_route, savedWounded.Chosen_route);
+        DigitalSignatureKeys missionKey = ecdsa.GenerateKeys(); // private key never leaves here
+        byte[] sig = ecdsa.Sign(MissionPackage.CombineForSignature(meta, usersBytes, null, dem), missionKey.PrivateKey);
 
-        // 5. Verify security_state row matches what we inserted
-        SecurityStateRecord savedSecurity = Assert.Single(securityRows);
-        Assert.Equal(securityState.Node_id, savedSecurity.Node_id);
-        Assert.Equal(securityState.Key_state, savedSecurity.Key_state);
-        Assert.Equal(securityState.Sender_counter, savedSecurity.Sender_counter);
+        string pkgPath = Path.Combine(Path.GetTempPath(), $"tacmesh_{Guid.NewGuid():N}.tacpkg");
+        using (ZipArchive zip = ZipFile.Open(pkgPath, ZipArchiveMode.Create))
+        {
+            WriteEntry(zip, MissionPackage.MetadataEntry, meta);
+            WriteEntry(zip, MissionPackage.UsersEntry, usersBytes);
+            WriteEntry(zip, MissionPackage.MissionKeyEntry, missionKey.PublicKey);
+            WriteEntry(zip, MissionPackage.SignatureEntry, sig);
+            WriteEntry(zip, MissionPackage.ElevationEntry, dem);
+        }
+        return (pkgPath, privKeys);
+    }
+
+    private static void WriteEntry(ZipArchive zip, string name, byte[] data)
+    {
+        using Stream s = zip.CreateEntry(name).Open();
+        s.Write(data);
     }
 }
