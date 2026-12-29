@@ -14,6 +14,7 @@ namespace TacMesh.Core.tables.node
         public Dictionary<string, NeighborRecord> NeighborRecords { get; private set; }
         public int N { get; private set; } // number of legal cycles before dropping an unheard neighbor
         private readonly IClock _tableClock;
+        private readonly int _heartbeatDelayMs;
         private readonly int _legal_timeDiff_seconds;
 
         // read-write lock for the table
@@ -29,11 +30,12 @@ namespace TacMesh.Core.tables.node
 
 
         // inject any clock to the table
-        public NeighborTable(IClock tableClock, int cyclesNumber = 3) // if cycles isn't provided, default = 3
+        public NeighborTable(IClock tableClock, int heartbeatDelayMs, int cyclesNumber = 3) // if cycles isn't provided, default = 3
         {
             _tableClock = tableClock;
+            _heartbeatDelayMs = heartbeatDelayMs;
             N = cyclesNumber;
-            _legal_timeDiff_seconds = (N * SysConfigs.HeartbeatDelayMs / 1000);
+            _legal_timeDiff_seconds = N * _heartbeatDelayMs / 1000;
             NeighborRecords = new Dictionary<string, NeighborRecord>();
 
             // invoke the link state update every a couple of seconds to ensure no 
@@ -60,11 +62,12 @@ namespace TacMesh.Core.tables.node
             using (_rwLock.Read())
             {
                 // if neigbor exists
-                if (NeighborRecords.TryGetValue(neighborId, out NeighborRecord? value)) 
+                if (NeighborRecords.TryGetValue(neighborId, out NeighborRecord? value))
                 {
                     return value.Address;
                 }
-                else {
+                else
+                {
                     return null;
                 }
             }
@@ -117,7 +120,7 @@ namespace TacMesh.Core.tables.node
 
         // checks for expired nodes and removes
         public void CheckExpiration()
-        {                        
+        {
             bool tableChanged = false; // flag to determine if to invoke the changed event
             List<string>? linkState = null; // hold the neighbors links if the table changed
 
@@ -148,7 +151,7 @@ namespace TacMesh.Core.tables.node
 
                 // save the new changed link state
                 //
-                if (tableChanged) 
+                if (tableChanged)
                     linkState = NeighborRecords.Keys.ToList();
             }
 
@@ -162,7 +165,7 @@ namespace TacMesh.Core.tables.node
         private void RemoveRecord(string neighbourId)
         {
             if (!NeighborRecords.Remove(neighbourId, out _))
-                throw new Exception($"Failed to remove neighbour {neighbourId} from table.");            
+                throw new Exception($"Failed to remove neighbour {neighbourId} from table.");
         }
 
         // background expiration checker
@@ -179,7 +182,7 @@ namespace TacMesh.Core.tables.node
 
                     CheckExpiration();
                     PrintTable(); // table test
-                    await Task.Delay(SysConfigs.HeartbeatDelayMs); // match heartbeat delay
+                    await Task.Delay(_heartbeatDelayMs); // match heartbeat delay
                 }
             });
         }
@@ -197,7 +200,7 @@ namespace TacMesh.Core.tables.node
                     // await the delay before invoking to let the link state
                     // dispatcher subscribe to the event
                     //
-                    await Task.Delay(SysConfigs.HeartbeatDelayMs); // match heartbeat delay between event calls
+                    await Task.Delay(_heartbeatDelayMs); // match heartbeat delay between event calls
 
                     List<string> currLinkState = GetCurrentNeighbors();
 
@@ -243,7 +246,7 @@ namespace TacMesh.Core.tables.node
             string padded_address = $"{address,ConsoleDesign._10_padRight}";
             string padded_location = $"{location,ConsoleDesign._10_padRight}";
             string padded_heartbeat = $"{heartbeat,ConsoleDesign._10_padRight}";
-            
+
             return $"│ {padded_id} │ {padded_location} │ {padded_address} │ {padded_heartbeat} │";
         }
     }

@@ -1,16 +1,8 @@
 ﻿using System.Text.Json.Serialization;
+using TacMesh.Core.assets.mission_package;
 
 namespace TacMesh.Core.assets.node
 {
-    // node rolde per the proposal
-    //
-    public enum NodeRole
-    {
-        Soldier,
-        Medic,
-        Commander
-    }
-
     /// <summary>
     /// define a class to hold the engine process node's imutable information, such as 
     /// the node id or the role, which are defines before starting the scenario mission.
@@ -20,11 +12,11 @@ namespace TacMesh.Core.assets.node
         [JsonInclude]
         public string NodeId { get; private set; }
         [JsonInclude]
-        public NodeRole Role { get; private set; }
+        public UserRole Role { get; private set; }
 
         // empty constructor for json deserialization
         public NodeInfo() { }
-        public NodeInfo(string nodeId, NodeRole role)
+        public NodeInfo(string nodeId, UserRole role)
         {
             NodeId = nodeId;
             Role = role;

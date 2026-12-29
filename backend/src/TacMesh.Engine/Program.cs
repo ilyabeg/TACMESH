@@ -4,7 +4,9 @@ using System.Net.Sockets;
 using System.Text.Json;
 using TacMesh.Core.assets;
 using TacMesh.Core.assets.clocks;
+using TacMesh.Core.assets.cryptography;
 using TacMesh.Core.assets.graph;
+using TacMesh.Core.assets.mission_package;
 using TacMesh.Core.assets.node;
 using TacMesh.Core.assets.node.packet;
 using TacMesh.Core.assets.node.packet.buffer;
@@ -36,8 +38,7 @@ namespace TacMesh.Engine
 {
     public class Program
     {
-        // arguments count
-        const int arguments_length = 2;
+        const int arguments_length = 4; // arguments count
 
         static void Main(string[] args)
         {
@@ -57,15 +58,26 @@ namespace TacMesh.Engine
                 // save node info
                 string nodeInfoJson = args[0];
                 NodeInfo nodeInfo = JsonSerializer.Deserialize<NodeInfo>(nodeInfoJson)!;
+                string nodeId = nodeInfo.NodeId; // save the node identifier
 
                 // save node config settings to access the engine's specific node settings anywhere               
                 string configsJson = args[1];
                 NodeConfigs nodeConfigs = JsonSerializer.Deserialize<NodeConfigs>(configsJson)!;
 
-                string nodeId = nodeInfo.NodeId; // save the node identifier
-
+                // save mission package & user private keys file paths
+                //
+                string packagePath = Path.GetFullPath(args[2]);
+                string keysPath = Path.GetFullPath(args[3]);
 
                 // --- create all dependencies ---
+
+                // Mission Package, Package Loader & ScenarioParams
+                MissionPackageLoader packageLoader = new MissionPackageLoader(new EcdsaDigitalSigner());
+                MissionPackage missionPackage = packageLoader.LoadAndVerify(packagePath);
+                ScenarioParams scenarioParams = missionPackage.ScenarioParams!;
+
+                // Private Keys of the user
+                PrivateUserKeys privateKeys = JsonSerializer.Deserialize<PrivateUserKeys>(File.ReadAllBytes(keysPath))!;
 
                 // Engine socket & port
                 Socket engine_socket = GetEngineSocket();
@@ -79,7 +91,7 @@ namespace TacMesh.Engine
                 IReceiver radioReceiver = new SimReceiver(radio_socket);
                 ILineOfSight terrainLoS = new TerrainLineOfSight();
                 DRandom dRandom = new DRandom();
-                IRadioModel radioModel = new VirtualRadioModel(nodeConfigs, dRandom, radioReceiver, terrainLoS);
+                IRadioModel radioModel = new VirtualRadioModel(nodeConfigs, dRandom, radioReceiver, terrainLoS, scenarioParams.PacketDelayRange);
 
                 // Transport
                 ITransport simTransport = new SimTransport(engine_socket, radioModel);
@@ -100,11 +112,11 @@ namespace TacMesh.Engine
                 SenderCounter senderCounter = new SenderCounter(nodeDatabase, nodeId);
 
                 // Heartbeater & NeighbourTable
-                HeartBeater heartbeater = new HeartBeater(nodeId, nodeConfigs, new HeartbeatLogger(), simTransport, radioModel, lamportClock, packetSerializer, senderCounter);
-                NeighborTable neighborTable = new NeighborTable(systemClock);
+                HeartBeater heartbeater = new HeartBeater(nodeId, nodeConfigs, new HeartbeatLogger(), simTransport, radioModel, lamportClock, packetSerializer, senderCounter, scenarioParams.HeartbeatsDelay);
+                NeighborTable neighborTable = new NeighborTable(systemClock, scenarioParams.HeartbeatsDelay);
 
                 // Packet Buffer, Packet Sender
-                PacketBuffer packetBuffer = new PacketBuffer(systemClock, packetSerializer, nodeDatabase);
+                PacketBuffer packetBuffer = new PacketBuffer(systemClock, packetSerializer, nodeDatabase, scenarioParams.PacketBufferCap);
                 PacketSender packetSender = new PacketSender(packetSerializer, neighborTable, simTransport, systemClock, nodeDatabase);
 
                 // Routing Exchange Handlers
@@ -112,15 +124,23 @@ namespace TacMesh.Engine
                 EpidemicExchangeHandler epidemicExchangeHandler = new EpidemicExchangeHandler(packetBuffer, packetSender, lamportClock, senderCounter, nodeId);
 
                 // Routing Algorithm
-                //IRouting routing = new EpidemicRouting(neighborTable, epidemicExchangeHandler);
-                IRouting routing = new ProphetRouting(nodeId, packetBuffer, packetSender, neighborTable, prophetExchangeHandler);
+                IRouting routing;
+                switch (scenarioParams.RoutingProtocol)
+                {
+                    case RoutingProtocol.PRoPHET:
+                        routing = new ProphetRouting(nodeId, packetBuffer, packetSender, neighborTable, prophetExchangeHandler);
+                        break;
+                    default:
+                        routing = new EpidemicRouting(neighborTable, epidemicExchangeHandler);
+                        break;
+                }
 
                 // Topology Filter & Network Topology
                 TopologyFilter topologyFilter = new TopologyFilter(nodeConfigs);
                 NetworkTopology networkTopology = new NetworkTopology(nodeDatabase);
 
                 // Packet Validator, Packet Dispatcher, Packet Processor
-                PacketValidator packetValidator = new PacketValidator(lamportClock);
+                PacketValidator packetValidator = new PacketValidator(lamportClock, scenarioParams.MaxPacketHops);
                 PacketDispatcher packetDispatcher = new PacketDispatcher(routing, packetSender, packetBuffer);
                 PacketProcessor packetProcessor = new PacketProcessor(packetSerializer, linkStateSerializer, topologyFilter, heartbeater, neighborTable, packetValidator, packetDispatcher, packetSender, networkTopology, routing, nodeId);
 

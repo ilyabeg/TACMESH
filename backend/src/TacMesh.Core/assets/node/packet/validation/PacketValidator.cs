@@ -13,13 +13,14 @@ namespace TacMesh.Core.assets.node.packet.validation
     {
         private readonly LamportClock _lamportClock; // local clock state to sync with others
         private readonly ConcurrentDictionary<string, ValidationRecord> _userValidationRecords; // save user validation data
-
+        private readonly byte _maxPacketHops; // system packet hops
 
         // constructor
-        public PacketValidator(LamportClock lamportClock)
+        public PacketValidator(LamportClock lamportClock, byte maxPacketHops)
         {
             _userValidationRecords = new ConcurrentDictionary<string, ValidationRecord>();
             _lamportClock = lamportClock;
+            _maxPacketHops = maxPacketHops;
         }
 
         /// <summary>
@@ -30,16 +31,16 @@ namespace TacMesh.Core.assets.node.packet.validation
         /// <returns>True if the packet is valid or False otherwise</returns>
         public bool Validate(DataPacket packet)
         {
-            // if a new record added,it can't be invalid
-            if (NewUser(packet)) return true;
-
             // check packet version
-            if (packet.PacketHeader.ProtocolVersion != PacketHeader.PROTOCOL_VERSION) 
+            if (packet.PacketHeader.ProtocolVersion != PacketHeader.PROTOCOL_VERSION)
                 return false;
 
             // check hop count
-            if (packet.PacketHeader.HopCount >= PacketHeader.MAX_HOP)
+            if (packet.PacketHeader.HopCount > _maxPacketHops)
                 return false;
+
+            // if a new record added,it can't be invalid
+            if (NewUser(packet)) return true;
 
             // check sender counter
             //
@@ -104,7 +105,7 @@ namespace TacMesh.Core.assets.node.packet.validation
                 //
                 _lamportClock.Sync(packet.PacketHeader.LogicalClock);
                 return true;
-            }                
+            }
 
             return false;
         }

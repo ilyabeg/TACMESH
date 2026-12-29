@@ -10,7 +10,7 @@ using TacMesh.Core.utils;
 namespace TacMesh.Core.assets.node
 {
     public class HeartBeater
-    {        
+    {
         private const int _initialization_delay = 500;//ms
 
         // heart beater dependencies
@@ -22,10 +22,10 @@ namespace TacMesh.Core.assets.node
         private readonly LamportClock _lamportClock;
         private readonly IByteSerializer<DataPacket> _packetSerializer;
         private readonly SenderCounter _senderCounter;
-
+        private readonly int _heartbeatDelayMs;
 
         // inject dependencies through constructor
-        public HeartBeater(string nodeId, NodeConfigs nodeConfigs, HeartbeatLogger logger, ITransport transporter, IRadioModel radioModel, LamportClock lamportClock, IByteSerializer<DataPacket> packetSerializer, SenderCounter senderCounter)
+        public HeartBeater(string nodeId, NodeConfigs nodeConfigs, HeartbeatLogger logger, ITransport transporter, IRadioModel radioModel, LamportClock lamportClock, IByteSerializer<DataPacket> packetSerializer, SenderCounter senderCounter, int heartbeatDelayMs)
         {
             _srcId = nodeId;
             _nodeConfigs = nodeConfigs;
@@ -35,6 +35,7 @@ namespace TacMesh.Core.assets.node
             _lamportClock = lamportClock;
             _packetSerializer = packetSerializer;
             _senderCounter = senderCounter;
+            _heartbeatDelayMs = heartbeatDelayMs;
         }
 
         /// <summary>
@@ -72,14 +73,14 @@ namespace TacMesh.Core.assets.node
 
                             // transmit packet and log heartbeat if successfuly sent bytes
                             if (_transporter.Transmit(packetBytes, destAddress) > 0)
-                            { 
+                            {
                                 _logger.FormatAndLogHeartbeat(LoggingMode.Sent, _srcId, destID);
                             }
 
                             // test heartbeats received and sent
                             //_logger.PrintLogs();
                         }
-                        await Task.Delay(SysConfigs.HeartbeatDelayMs);
+                        await Task.Delay(_heartbeatDelayMs);
                     }
                     catch (Exception e)
                     {

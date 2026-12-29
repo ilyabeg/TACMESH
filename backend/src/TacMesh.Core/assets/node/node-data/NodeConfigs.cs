@@ -1,6 +1,7 @@
 ﻿using System.Text;
 using System.Text.Json.Serialization;
 using TacMesh.Core.assets.graph;
+using TacMesh.Core.assets.mission_package;
 
 namespace TacMesh.Core.assets.node
 {
@@ -32,8 +33,8 @@ namespace TacMesh.Core.assets.node
         public const int DEFAULT_LOCATION_Y = 0;
         public const double MIN_SPEED = 1;
         public const double MAX_SPEED = 6;
-        public const double MAX_LINK_RANGE = 400;
-        public const double MIN_LINK_RANGE = 150;
+        public const double MAX_LINK_RANGE = (double)RadioRange.Max;
+        public const double MIN_LINK_RANGE = (double)RadioRange.Min;
 
 
         // constructors
@@ -85,12 +86,13 @@ namespace TacMesh.Core.assets.node
         /// <param name="permitted"></param>
         /// <param name="waypoints"></param>
         public void UpdateConfigurations(
-            double? speed = null, 
+            double? speed = null,
             Location? location = null,
             double? linkRange = null,
             List<string>? permitted = null,
             Queue<Location>? waypoints = null
-        ) {
+        )
+        {
             // locak before updating to handle race conditions
             lock (_updateLock)
             {
@@ -106,11 +108,11 @@ namespace TacMesh.Core.assets.node
                 // 
                 location?.CopyTo(Location);
 
-                if (permitted != null)                
+                if (permitted != null)
                     CopyValues(permitted);
 
                 if (waypoints != null)
-                    CopyValues(waypoints); 
+                    CopyValues(waypoints);
             }
         }
         public void UpdateConfigurations(NodeConfigs otherConfigs)
@@ -128,7 +130,7 @@ namespace TacMesh.Core.assets.node
                 // references to them, they need to copy the actual values 
                 // of the new fields to their's
                 // 
-                otherConfigs.Location?.CopyTo(Location);                       
+                otherConfigs.Location?.CopyTo(Location);
 
                 if (otherConfigs.PermittedNeighbors != null)
                     CopyValues(otherConfigs.PermittedNeighbors);

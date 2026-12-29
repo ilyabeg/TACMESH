@@ -5,7 +5,6 @@ using TacMesh.Core.assets.graph;
 using TacMesh.Core.assets.node;
 using TacMesh.Core.utils.ipc.types;
 using TacMesh.Launcher.info;
-using TacMesh.Launcher.processes;
 
 namespace TacMesh.Launcher.startup
 {
@@ -28,7 +27,6 @@ namespace TacMesh.Launcher.startup
         // public event to invoke the waypoint manager upon a node reaching the destination waypoint
         public event EventHandler<string> WaypointReached;
 
-
         // constructor
         public EngineManager(Dictionary<string, Process> engines)
         {
@@ -37,10 +35,8 @@ namespace TacMesh.Launcher.startup
             _engines = engines;
         }
 
-
         // returns the current engines processes
         public List<ProcessRecord> GetEnginesList() => _nodeRecords.Values.ToList();
-
 
         // attach data received event to each process before starting it
         public void StartEngines()
@@ -48,7 +44,7 @@ namespace TacMesh.Launcher.startup
             // create a list of the sorted id's in the dict
             // O(nlogn) + O(n) foreach loop, and O(n) extra space for the list
             List<string> sortedIds = _engines.OrderBy(kvp => kvp.Key).Select(kvp => kvp.Key).ToList();
-            
+
             foreach (string engineId in sortedIds)
             {
                 try
@@ -65,7 +61,7 @@ namespace TacMesh.Launcher.startup
                     // freeze creation here until semaphore is released
                     _semaphore.WaitOne();
                 }
-                catch (Exception e) 
+                catch (Exception e)
                 {
                     Console.WriteLine($"[ENGINE MANAGER] Failed to launch Engine process due to: \"{e.Message}\"");
                 }
@@ -76,7 +72,7 @@ namespace TacMesh.Launcher.startup
             //
             EmitInitBeacon();
         }
-       
+
         // Emits the initiation becaon to all beac
         private void EmitInitBeacon()
         {
@@ -91,16 +87,16 @@ namespace TacMesh.Launcher.startup
                     if (!engineProcess.HasExited)
                         WriteToInputStream(engineId, "EMIT_INITIATION_BEACON");
                 }
-                catch {} // continue to next engine if exception caught                               
+                catch { } // continue to next engine if exception caught                               
             }
         }
 
         // each EchoOutput gets spesific engineId by the engine attatching this handler with their id on creation
         private void OnStdOutReceived(string engineId, object sender, DataReceivedEventArgs e)
-        {            
+        {
             string? output = e.Data;
             if (output == null) return;
-           
+
             // parse output if possible
             if (!TryParseStdout(engineId, sender, output))
                 // print each engine's output in a FIXED format if launcher could'nt parse
@@ -144,7 +140,8 @@ namespace TacMesh.Launcher.startup
                 StdOut(IOMessageType.EngineUpdate, posUpdate);
                 return true;
             }
-            catch (Exception) {
+            catch (Exception)
+            {
                 return false;
             }
         }
@@ -161,10 +158,11 @@ namespace TacMesh.Launcher.startup
                 StdOut(IOMessageType.ConfigsAck, configAckMsg);
                 return true;
             }
-            catch (Exception) {
+            catch (Exception)
+            {
                 return false;
             }
-        }        
+        }
 
         // writes input to the input stream of a specfic engine
         public void WriteToInputStream(string engineId, string input)
@@ -197,16 +195,20 @@ namespace TacMesh.Launcher.startup
                 // notify the ui about the agent death
                 StdOut(IOMessageType.EngineDown, engineId);
             }
-            catch (KeyNotFoundException) {
+            catch (KeyNotFoundException)
+            {
                 Console.WriteLine($"[LAUNCHER] Failed to kill engine {engineId} due to: Engine does not exist.");
             }
-            catch (ArgumentException) {
+            catch (ArgumentException)
+            {
                 Console.WriteLine($"[LAUNCHER] Failed to kill engine {engineId} due to: Engine already terminated.");
             }
-            catch (InvalidOperationException) {
+            catch (InvalidOperationException)
+            {
                 // ignoring InvalidOperationException for the same reason as in 'Shutdown()' method...
             }
-            catch (Exception e) {
+            catch (Exception e)
+            {
                 Console.WriteLine($"[LAUNCHER] Failed to kill engine: {e.Message}");
             }
         }
@@ -218,15 +220,14 @@ namespace TacMesh.Launcher.startup
             {
                 // give access to a new Process instance only if id existed
                 Process engine = _engines[engineId];
-                if (engine != null && !engine.HasExited) throw new ArgumentException();
+                if (!engine.HasExited) throw new ArgumentException();
 
                 // re-create Process instance to not use the same 'dead' one
                 // with default permitted nodes (all)
-                List<string> permittedNodes = _engines.Keys.ToList();
-                engine = ProcessCreator.CreateNewEngineInstance(engineId, permittedNodes);
+                engine = new Process() { StartInfo = engine.StartInfo };
 
                 // attach output handler, and update engines Dictionary
-                engine.OutputDataReceived += (s,e) => OnStdOutReceived(engineId, s, e);
+                engine.OutputDataReceived += (s, e) => OnStdOutReceived(engineId, s, e);
                 _engines[engineId] = engine;
 
                 // should automatically add record back with new process id
@@ -243,16 +244,20 @@ namespace TacMesh.Launcher.startup
                 // notify the ui that the agent is back online after he released the semaphore
                 StdOut(IOMessageType.EngineUp, _nodeRecords[engineId]);
             }
-            catch (KeyNotFoundException) {
+            catch (KeyNotFoundException)
+            {
                 Console.WriteLine($"[LAUNCHER] Failed to start engine {engineId} due to: Engine does not exist.");
             }
-            catch (ArgumentException) {
+            catch (ArgumentException)
+            {
                 Console.WriteLine($"[LAUNCHER] Failed to start engine {engineId} due to: Engine already running.");
             }
-            catch (InvalidOperationException) {
+            catch (InvalidOperationException)
+            {
                 // ignoring InvalidOperationException for the same reason as in 'Shutdown()' method...
             }
-            catch (Exception e) {
+            catch (Exception e)
+            {
                 Console.WriteLine($"[LAUNCHER] Failed to start engine: {e.Message}");
             }
         }
@@ -282,7 +287,7 @@ namespace TacMesh.Launcher.startup
         {
             // write new configs to engine process
             string jsonNewConfigs = JsonSerializer.Serialize(newConfigs);
-            WriteToInputStream(engineId, jsonNewConfigs);            
+            WriteToInputStream(engineId, jsonNewConfigs);
         }
 
         // prints the engine processes
@@ -339,7 +344,7 @@ namespace TacMesh.Launcher.startup
                 }
                 finally
                 {
-                    engine.Dispose();                    
+                    engine.Dispose();
                 }
             }
 

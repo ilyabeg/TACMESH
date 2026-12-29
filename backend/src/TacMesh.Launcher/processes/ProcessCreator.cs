@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
+using TacMesh.Core.assets.graph;
+using TacMesh.Core.assets.mission_package;
 using TacMesh.Core.assets.node;
 
 namespace TacMesh.Launcher.processes
@@ -15,53 +17,77 @@ namespace TacMesh.Launcher.processes
 
 
         // generate N engines
-        public static Dictionary<string, Process> CreateEngines(int num_of_engines)
+        public static Dictionary<string, Process> CreateEngines(List<ForceUser> usersList, string packagePath, ScenarioParams scenarioParams)
         {
             Dictionary<string, Process> engines = new();
 
-            // create a default permitted nodes list containing all of the node id's
-            List<string> permittedNodes = CreateDefaultPermitted(num_of_engines);            
-
-            for (int i = 0; i < num_of_engines; i++)
+            foreach (ForceUser user in usersList)
             {
+                string currentId = user.Id;
+
+                // create a default permitted nodes list containing all
+                // of the node id's except this current node
+                //
+                List<string> permittedNodes = CreateDefaultPermitted(currentId, usersList);
+
+                string userKeysPath = GetUserKeysPath(currentId, packagePath); // get the user keys file path
+
                 // init engine process with the start info
-                string nodeId = $"Node-{i+1:D2}";
-                Process engine = CreateNewEngineInstance(nodeId, permittedNodes);
-                engines.Add(nodeId, engine);
+                //
+                Process engine = CreateNewEngineInstance(user, permittedNodes, packagePath, userKeysPath, scenarioParams);
+                engines.Add(currentId, engine);
             }
             return engines;
         }
 
-        private static List<string> CreateDefaultPermitted(int num_of_engines)
+        private static List<string> CreateDefaultPermitted(string currentId, List<ForceUser> usersList)
         {
-            List<string> allNodeIds = new List<string>();
-
-            for (int i = 0; i < num_of_engines; i++)
-                allNodeIds.Add($"Node-{i+1:D2}");
-
+            List<string> allNodeIds = usersList
+                .FindAll(user => user.Id != currentId)
+                .Select(user => user.Id)
+                .ToList();
             return allNodeIds;
         }
 
+        private static string GetUserKeysPath(string userId, string packagePath)
+        {
+            string zipDirectory = Path.GetDirectoryName(packagePath) ?? "";
+            string pkgName = Path.GetFileNameWithoutExtension(packagePath);
+            string keysDirectory = Path.Combine(zipDirectory, $"{pkgName}-keys");
+            return Path.GetFullPath(Path.Combine(keysDirectory, $"{userId}.bin"));
+        }
+
         // single Process generator
-        public static Process CreateNewEngineInstance(string nodeId, List<string> permittedNodes)
+        public static Process CreateNewEngineInstance(ForceUser user, List<string> permittedNodes, string packagePath, string userKeysPath, ScenarioParams scenarioParams)
         {
             // init start info
 
             // temporarly create node info with same node role for everyone
-            NodeInfo nodeInfo = new NodeInfo(nodeId, NodeRole.Soldier);
+            NodeInfo nodeInfo = new NodeInfo(user.Id, user.Role);
             string nodeInfoJson = JsonSerializer.Serialize(nodeInfo);
 
             // if node dies and restarted, the default configs are initiated with it again
             //
-            NodeConfigs def_configs = NodeConfigs.GetDefaultEngineConfigs(permittedNodes);
-            string configsJson = JsonSerializer.Serialize(def_configs);
+            NodeConfigs configs = CreateNodeConfigs(scenarioParams, permittedNodes);
+            string configsJson = JsonSerializer.Serialize(configs);
 
             // pass in arguments
-            ProcessStartInfo start_info = InitStartInfo(_enginePath, [nodeInfoJson, configsJson]);
+            ProcessStartInfo start_info = InitStartInfo(_enginePath, [nodeInfoJson, configsJson, packagePath, userKeysPath]);
 
             // init engine process with the start info
             return new Process() { StartInfo = start_info };
-        }        
+        }
+
+        private static NodeConfigs CreateNodeConfigs(ScenarioParams scenarioParams, List<string> permittedNodes)
+        {
+            return new NodeConfigs(
+                speed: NodeConfigs.MIN_SPEED,
+                location: new Location(NodeConfigs.DEFAULT_LOCATION_X, NodeConfigs.DEFAULT_LOCATION_Y),
+                linkRange: scenarioParams.MaxRadioRange,
+                permitted: permittedNodes,
+                waypoints: new Queue<Location>()
+            );
+        }
 
         private static ProcessStartInfo InitStartInfo(string filename, string[] args)
         {

@@ -136,7 +136,7 @@ export default function ForceList({ filter }: ForceListProps) {
                                             Issue Keys
                                         </button>
                                         :
-                                        <span>ECDSA {user.ecdsaKey.slice(0, 6)}... / ECDH {user.ecdhKey.slice(0, 6)}...</span>
+                                        <span>ECDSA ...{user.ecdsaKey.slice(-8, -2)} / ECDH ...{user.ecdhKey.slice(-8, -2)}</span>
                                     }
                                 </td>
 

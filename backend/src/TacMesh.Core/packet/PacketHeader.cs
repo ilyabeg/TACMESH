@@ -20,12 +20,12 @@ namespace TacMesh.Core.packet
         // fixed global header size
         public const int HEADER_SIZE = 76; // bytes
 
-        #region TEMPORARY MAGIC NUMBERS
+        #region header constants
         public const int DEFAULT_MIN_VALUE = 0;
         public const byte PROTOCOL_VERSION = 1;
         public const long DEFAULT_TTL = 60000; // representing ms (default 60 sec)
         public const byte DEFAULT_HOP = 1;
-        public const byte MIN_PRIORITY = 1; 
+        public const byte MIN_PRIORITY = 1;
         public const byte MAX_PRIORITY = 10;
         public const byte MAX_HOP = 255;
         #endregion
@@ -44,8 +44,8 @@ namespace TacMesh.Core.packet
         // Header fields in order of transmision
         #region Header Fields
         public byte ProtocolVersion // 1 byte
-        { 
-            get; 
+        {
+            get;
             private set
             {
                 if (value != PROTOCOL_VERSION)
@@ -55,7 +55,7 @@ namespace TacMesh.Core.packet
         }
 
         public string SrcID // 16 byte
-        { 
+        {
             get;
             private set
             {
@@ -70,7 +70,7 @@ namespace TacMesh.Core.packet
 
                 if (byteCount > LEGAL_STRING_LENGTH)
                     throw new ArgumentException($"Error initiating Source ID. The ID must be {LEGAL_STRING_LENGTH} bytes or less");
-                
+
                 field = value;
             }
         }
@@ -90,7 +90,7 @@ namespace TacMesh.Core.packet
         {
             get;
             private set
-            {                
+            {
                 if (value < DEFAULT_MIN_VALUE || value > long.MaxValue)
                     throw new ArgumentException("Error initiating Sender Counter.");
                 field = value;
@@ -176,7 +176,7 @@ namespace TacMesh.Core.packet
         //
         public PacketHeader(
             PacketType msgType,
-            string srcID, 
+            string srcID,
             string dstID,
             Guid msgID,
             byte priority = MIN_PRIORITY,

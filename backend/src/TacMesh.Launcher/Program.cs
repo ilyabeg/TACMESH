@@ -1,9 +1,11 @@
 using System.Diagnostics;
+using TacMesh.Core.assets.cryptography;
+using TacMesh.Core.assets.mission_package;
 using TacMesh.Launcher.commands;
 using TacMesh.Launcher.processes;
 using TacMesh.Launcher.startup;
 
-namespace TacMesh.Launcher 
+namespace TacMesh.Launcher
 {
     public class Program
     {
@@ -19,19 +21,21 @@ namespace TacMesh.Launcher
 
             // reject execution without arguments
             if (args.Length < 1)
-                throw new ArgumentException("[LAUNCHER] Error: Expected to get Number of Nodes as an Argument.");
+                throw new ArgumentException("[LAUNCHER] Error: Expected Mission Package as an Argument.");
             Console.WriteLine("[LAUNCHER] Launching Engine Processes...");
 
-            // parse N from args
-            int numOfEngines = int.Parse(args[0]);
+            // pull mission package file path and load mission package
+            string packagePath = Path.GetFullPath(args[0]);
+            MissionPackageLoader packageLoader = new MissionPackageLoader(new EcdsaDigitalSigner());
+            MissionPackage missionPackage = packageLoader.LoadAndVerify(packagePath);
 
             // inject engines created
-            Dictionary<string, Process> engines = ProcessCreator.CreateEngines(numOfEngines);
+            Dictionary<string, Process> engines = ProcessCreator.CreateEngines(missionPackage.Users, packagePath, missionPackage.ScenarioParams!);
             EngineManager engineManager = new EngineManager(engines);
             engineManager.StartEngines();
 
             // inject engine manager
-            CommandParser commandParser = new (engineManager);
+            CommandParser commandParser = new(engineManager);
 
             // kill processes when Ctrl+C is pressed
             Console.CancelKeyPress += (s, e) => myHandler(s, e);
@@ -49,6 +53,6 @@ namespace TacMesh.Launcher
             // The value of the Cancel property indicates whether the current
             // process should resume when the event handler concludes
             args.Cancel = true;
-        }      
+        }
     }
 }

@@ -6,18 +6,19 @@ using TacMesh.Core.packet;
 namespace TacMesh.Core.assets.node.packet.buffer
 {
     public class PacketBuffer
-    {               
+    {
         // NOTE: the 4200 cap is intentional. 4200 messages * 250 byte for each message (on average) = ~1MB
         // of stored packets in memory for each every node process on the network
         //
-        private readonly int _BUFFER_CAPACITY = 4200; // the maximum amount of messages that can be stored in TOTAL
+        private const int _defaultCap = 4200;
+        private readonly int _BUFFER_CAPACITY; // the maximum amount of messages that can be stored in TOTAL
         private long _TOTAL_PACKETS; // packet counter
         private readonly IClock _sysClock; // system clock for TTL timestamps
         private const int _PACKET_EXPIRATION_DELAY = 5000; //ms
 
         // the priority buckets
         private readonly PriorityBucket[] _buckets;
-        
+
         // dictionary to hold messages by their recipient id, ordered by max priority
         private readonly Dictionary<string, PriorityQueue<DataPacket, int>> _messagesByRecipient;
 
@@ -29,8 +30,9 @@ namespace TacMesh.Core.assets.node.packet.buffer
 
 
         // constructor
-        public PacketBuffer(IClock clock, IByteSerializer<DataPacket> serializer, NodeDatabase database)
+        public PacketBuffer(IClock clock, IByteSerializer<DataPacket> serializer, NodeDatabase database, int bufferCapacity = _defaultCap)
         {
+            _BUFFER_CAPACITY = bufferCapacity;
             _sysClock = clock;
             _serializer = serializer;
             _db = database;
@@ -115,7 +117,8 @@ namespace TacMesh.Core.assets.node.packet.buffer
                 // because if two threads change the value of the count at the same time, a race 
                 // condition may happen, so using atomic operations on it is mandatory
                 //
-                while (Interlocked.Read(ref _TOTAL_PACKETS) >= _BUFFER_CAPACITY) {
+                while (Interlocked.Read(ref _TOTAL_PACKETS) >= _BUFFER_CAPACITY)
+                {
                     RemoveOldestPacket();
                 }
 
@@ -173,7 +176,7 @@ namespace TacMesh.Core.assets.node.packet.buffer
             AddToRecipients(packet);
 
             // increment total count
-            Interlocked.Increment(ref _TOTAL_PACKETS);            
+            Interlocked.Increment(ref _TOTAL_PACKETS);
         }
 
 
@@ -237,7 +240,7 @@ namespace TacMesh.Core.assets.node.packet.buffer
         /// <param name="recipientMessages">the recipient's messages in the buffer</param>
         /// <returns>The queued messages of the specific recipient or null if does not exist.</returns>
         public bool GetRecipientMessages(string recipientId, out Queue<DataPacket>? recipientMessages)
-        {            
+        {
             bool result = false; // final removal result
 
             lock (_dictKey)
@@ -265,7 +268,7 @@ namespace TacMesh.Core.assets.node.packet.buffer
                     Interlocked.Decrement(ref _TOTAL_PACKETS);
                 }
                 // remove the kvp of the recipient messages dictionary
-                if (messages?.Count == 0) _messagesByRecipient.Remove(recipientId);                
+                if (messages?.Count == 0) _messagesByRecipient.Remove(recipientId);
             }
 
             // remove all of the selected recipient's messages from the database
@@ -304,7 +307,8 @@ namespace TacMesh.Core.assets.node.packet.buffer
         {
             for (int i = _buckets.Length - 1; i >= 0; i--)
             {
-                if (_buckets[i].TryPeek(out DataPacket? packet)) {
+                if (_buckets[i].TryPeek(out DataPacket? packet))
+                {
                     return packet;
                 }
             }
@@ -363,7 +367,7 @@ namespace TacMesh.Core.assets.node.packet.buffer
                     //
                     if (time_diff >= 0)
                     {
-                        RemovePacket(currBucket);                         
+                        RemovePacket(currBucket);
                     }
                     // as soon as there isn't an expired packet, all other packets in
                     // that queue won't be expired because they are ordered by oldest
@@ -379,7 +383,8 @@ namespace TacMesh.Core.assets.node.packet.buffer
             {
                 while (true)
                 {
-                    try {
+                    try
+                    {
                         // check for expired packets every couple of seconds
                         CheckExpiration();
 
@@ -388,7 +393,8 @@ namespace TacMesh.Core.assets.node.packet.buffer
 
                         await Task.Delay(_PACKET_EXPIRATION_DELAY);
                     }
-                    catch (Exception e) {
+                    catch (Exception e)
+                    {
                         Console.WriteLine($"[PACKET BUFFER] Encountered an error checking for expired packets due to: \"{e.Message}\"");
                     }
                 }

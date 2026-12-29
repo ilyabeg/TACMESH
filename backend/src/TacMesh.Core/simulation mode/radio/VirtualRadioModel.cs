@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using TacMesh.Core.assets;
 using TacMesh.Core.assets.graph;
+using TacMesh.Core.assets.mission_package;
 using TacMesh.Core.assets.node;
 using TacMesh.Core.communication.radio_communication;
 using TacMesh.Core.events;
@@ -31,7 +32,7 @@ namespace TacMesh.Core.models
     /// When using physical hardware this layer will be turned off and not used.
     /// </summary>
     public class VirtualRadioModel : IRadioModel
-    {       
+    {
         // Radio Receiver to provide an independed component that can receive radio signals
         // that come from the simulated "wireless" VirtualRadio space 
         private readonly IReceiver _radioReceiver;
@@ -43,7 +44,7 @@ namespace TacMesh.Core.models
         // virtual radio model field according to the design document
         private readonly ConcurrentDictionary<IPEndPoint, EngineRecord> _engine_locations;
         private readonly DRandom _dRandom; // deterministic random generator
-        private const int _DELAY_RANGE = 5; // the random delay range 
+        private readonly PacketDelayRange _delayRange; // the random delay range 
 
 
         // hold the node configurations settings to access the link range 
@@ -51,12 +52,13 @@ namespace TacMesh.Core.models
 
 
         // inject max range in constructor
-        public VirtualRadioModel(NodeConfigs nodeConfigs, DRandom dRandom, IReceiver radioReceiver, ILineOfSight terrianTester)
+        public VirtualRadioModel(NodeConfigs nodeConfigs, DRandom dRandom, IReceiver radioReceiver, ILineOfSight terrianTester, PacketDelayRange delayRange)
         {
             _engine_locations = new ConcurrentDictionary<IPEndPoint, EngineRecord>();
             _nodeConfigs = nodeConfigs;
 
             _dRandom = dRandom;
+            _delayRange = delayRange;
             _radioReceiver = radioReceiver;
             _radioReceiver.StartReceiving(); // start locations send to virtual space
             _radioReceiver.MessageReceived += (s, e) => OnMessageReceived(s, e);
@@ -125,9 +127,9 @@ namespace TacMesh.Core.models
         {
             // check if exists
             //
-            if (!_engine_locations.TryGetValue(source, out EngineRecord? srcEngine) || 
-                !_engine_locations.TryGetValue(destination, out EngineRecord? dstEngine)) 
-                return false; 
+            if (!_engine_locations.TryGetValue(source, out EngineRecord? srcEngine) ||
+                !_engine_locations.TryGetValue(destination, out EngineRecord? dstEngine))
+                return false;
 
             // pull id's
             string srcId = srcEngine.NodeId;
@@ -187,7 +189,7 @@ namespace TacMesh.Core.models
         {
             // _random.Next(RANGE) return a number between 0 and 5, adding the range again
             // makes the range be between 5 and 10 ms
-            int delay_ms = _dRandom.DetermineRandom(id, _DELAY_RANGE + 1) + _DELAY_RANGE;
+            int delay_ms = _dRandom.DetermineRandom(id, lowerBound: _delayRange.Min, higherBound: _delayRange.Max + 1);
             await Task.Delay(delay_ms);
         }
     }
