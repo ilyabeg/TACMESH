@@ -1,7 +1,9 @@
 ﻿using System.Collections.Concurrent;
 using TacMesh.Core.assets.clocks;
+using TacMesh.Core.assets.cryptography;
 using TacMesh.Core.interfaces;
 using TacMesh.Core.packet;
+using TacMesh.Core.utils.serializers;
 
 namespace TacMesh.Core.assets.node.packet.validation
 {
@@ -13,13 +15,17 @@ namespace TacMesh.Core.assets.node.packet.validation
     {
         private readonly LamportClock _lamportClock; // local clock state to sync with others
         private readonly ConcurrentDictionary<string, ValidationRecord> _userValidationRecords; // save user validation data
+        private readonly PacketHeaderSerializer _headerSerializer; // to get signable header bytes
+        private readonly Crypto _crypto; // to verify a packet signature
         private readonly byte _maxPacketHops; // system packet hops
 
         // constructor
-        public PacketValidator(LamportClock lamportClock, byte maxPacketHops)
+        public PacketValidator(LamportClock lamportClock, PacketHeaderSerializer headerSerializer, Crypto crypto, byte maxPacketHops)
         {
             _userValidationRecords = new ConcurrentDictionary<string, ValidationRecord>();
             _lamportClock = lamportClock;
+            _headerSerializer = headerSerializer;
+            _crypto = crypto;
             _maxPacketHops = maxPacketHops;
         }
 
@@ -39,6 +45,10 @@ namespace TacMesh.Core.assets.node.packet.validation
             if (packet.PacketHeader.HopCount > _maxPacketHops)
                 return false;
 
+            // check signature
+            if (!ValidateSignature(packet))
+                return false;
+
             // if a new record added,it can't be invalid
             if (NewUser(packet)) return true;
 
@@ -51,6 +61,23 @@ namespace TacMesh.Core.assets.node.packet.validation
             //
             _lamportClock.Sync(packet.PacketHeader.LogicalClock);
             return true;
+        }
+
+        // validates if the received packet is signed by a 
+        // trusted user via the mission package
+        private bool ValidateSignature(DataPacket packet)
+        {
+            if (packet.Signature == null) return false;
+
+            // get the header signable bytes & combine
+            // into the signable packet bytes
+            //
+            byte[] headerBytes = _headerSerializer.Serialize(packet.PacketHeader, excludeHops: true);
+            byte[] signableBytes = [.. headerBytes, .. packet.Payload];
+
+            // verify the remote user's signature on the signable bytes
+            //
+            return _crypto.Verify(signableBytes, packet.Signature, packet.PacketHeader.SrcID);
         }
 
         // validates if the sender counter is a valid one for this sender
@@ -106,7 +133,6 @@ namespace TacMesh.Core.assets.node.packet.validation
                 _lamportClock.Sync(packet.PacketHeader.LogicalClock);
                 return true;
             }
-
             return false;
         }
     }

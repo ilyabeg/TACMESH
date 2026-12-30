@@ -26,6 +26,7 @@ namespace TacMesh.Core.packet
         public const long DEFAULT_TTL = 60000; // representing ms (default 60 sec)
         public const byte DEFAULT_HOP = 1;
         public const byte MIN_PRIORITY = 1;
+        public const byte DEF_PRIORITY = 5;
         public const byte MAX_PRIORITY = 10;
         public const byte MAX_HOP = 255;
         #endregion

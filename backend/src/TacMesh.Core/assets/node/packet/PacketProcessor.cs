@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using TacMesh.Core.assets.cryptography;
 using TacMesh.Core.assets.graph;
 using TacMesh.Core.assets.node.packet.validation;
 using TacMesh.Core.database_related;
@@ -28,12 +29,26 @@ namespace TacMesh.Core.assets.node.packet
         private readonly PacketSender _packetSender;
         private readonly NetworkTopology _networkTopology;
         private readonly IRouting _routing;
+        private readonly Crypto _crypto;
         private readonly string _sourceId;
 
 
         // constructor
-        public PacketProcessor(IByteSerializer<DataPacket> packetSerializer, IByteSerializer<List<string>> linkStateSerializer, TopologyFilter topologyFilter, HeartBeater heartbeater, NeighborTable neighborTable, PacketValidator packetValidator, PacketDispatcher packetDispatcher, PacketSender packetSender, NetworkTopology networkTopology, IRouting routing, string sourceId)
-        {            
+        public PacketProcessor(
+            IByteSerializer<DataPacket> packetSerializer,
+            IByteSerializer<List<string>> linkStateSerializer,
+            TopologyFilter topologyFilter,
+            HeartBeater heartbeater,
+            NeighborTable neighborTable,
+            PacketValidator packetValidator,
+            PacketDispatcher packetDispatcher,
+            PacketSender packetSender,
+            NetworkTopology networkTopology,
+            IRouting routing,
+            Crypto crypto,
+            string sourceId
+        )
+        {
             _packetSerializer = packetSerializer;
             _linkStateSerializer = linkStateSerializer;
             _topologyFilter = topologyFilter;
@@ -44,6 +59,7 @@ namespace TacMesh.Core.assets.node.packet
             _packetSender = packetSender;
             _networkTopology = networkTopology;
             _routing = routing;
+            _crypto = crypto;
             _sourceId = sourceId;
         }
 
@@ -152,7 +168,7 @@ namespace TacMesh.Core.assets.node.packet
                 //
                 byte[] linkStateBytes = packet.Payload.AsSpan().Slice(start: ByteCount._16bytes).ToArray();
                 List<string> linkState = _linkStateSerializer.Deserialize(linkStateBytes);
-                
+
                 string nodeId = packet.PacketHeader.SrcID; // the node identifier
 
                 // update the node's link state and location in the net topology
@@ -177,7 +193,7 @@ namespace TacMesh.Core.assets.node.packet
         private bool ProcessUserMessage(DataPacket packet, MessageReceivedEventArgs e)
         {
             if (packet.PacketHeader.MsgType == PacketType.UserMessage)
-            {                
+            {
                 // if the packet isn't intended for this node, or for everyone
                 // try to forward it using the Routing method
                 //
@@ -190,14 +206,16 @@ namespace TacMesh.Core.assets.node.packet
                     return true;
                 }
 
-                // process the packet ...
-
                 // TEST print out packet
                 //
                 string message = Encoding.UTF8.GetString(packet.Payload);
                 Console.WriteLine($"[PACKET PROCESSOR] Received User Message from {packet.PacketHeader.SrcID}: \"{message}\"\n");
                 Console.WriteLine($"[PACKET PROCESSOR] The full packet:\n");
                 Console.WriteLine($"{packet}");
+
+                // process the packet ...
+                //
+                // To Do: Decrypt packet here ...
 
                 return true;
             }

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text.Json;
 using TacMesh.Core.assets;
 using TacMesh.Core.assets.clocks;
@@ -24,6 +25,7 @@ using TacMesh.Core.interfaces.beacon_and_destination;
 using TacMesh.Core.interfaces.clock_interfaces;
 using TacMesh.Core.interfaces.communication;
 using TacMesh.Core.interfaces.communication_interfaces;
+using TacMesh.Core.interfaces.cryptography;
 using TacMesh.Core.interfaces.raster;
 using TacMesh.Core.interfaces.routing;
 using TacMesh.Core.launcher;
@@ -79,6 +81,17 @@ namespace TacMesh.Engine
                 // Private Keys of the user
                 PrivateUserKeys privateKeys = JsonSerializer.Deserialize<PrivateUserKeys>(File.ReadAllBytes(keysPath))!;
 
+                // Cryptography interfaces
+                IKeyExchanger ecdh = new EcdhKeyExchange();
+                IKeyDerivation hkdf = new HkdfKeyDerivation(HashAlgorithmName.SHA256);
+                IKeyProvider keyProvider = new KeyProvider(ecdh, hkdf);
+                IAuthenticatedCipher aes = new AesGcmCipher();
+                IDigitalSigner ecdsa = new EcdsaDigitalSigner();
+
+                // force users from package
+                Dictionary<string, ForceUser> users = missionPackage.Users.ToDictionary(user => user.Id);
+                Crypto crypto = new Crypto(keyProvider, aes, ecdsa, users, privateKeys);
+
                 // Engine socket & port
                 Socket engine_socket = GetEngineSocket();
                 int assignedPort = ((IPEndPoint)engine_socket.LocalEndPoint!).Port;
@@ -102,6 +115,7 @@ namespace TacMesh.Engine
 
                 // Seralizers
                 IByteSerializer<DataPacket> packetSerializer = new PacketSerializer();
+                PacketHeaderSerializer headerSerializer = new PacketHeaderSerializer();
                 IByteSerializer<List<string>> linkStateSerializer = new LinkStateSerializer();
                 IByteSerializer<ConcurrentDictionary<string, double>> prophetSerializer = new ProphetExchangeSerializer();
 
@@ -111,8 +125,11 @@ namespace TacMesh.Engine
                 // Sender Counter state
                 SenderCounter senderCounter = new SenderCounter(nodeDatabase, nodeId);
 
+                // Packet Creator
+                PacketCreator packetCreator = new PacketCreator(nodeId, lamportClock, senderCounter, crypto, headerSerializer);
+
                 // Heartbeater & NeighbourTable
-                HeartBeater heartbeater = new HeartBeater(nodeId, nodeConfigs, new HeartbeatLogger(), simTransport, radioModel, lamportClock, packetSerializer, senderCounter, scenarioParams.HeartbeatsDelay);
+                HeartBeater heartbeater = new HeartBeater(nodeId, nodeConfigs, new HeartbeatLogger(), simTransport, radioModel, packetSerializer, scenarioParams.HeartbeatsDelay, packetCreator);
                 NeighborTable neighborTable = new NeighborTable(systemClock, scenarioParams.HeartbeatsDelay);
 
                 // Packet Buffer, Packet Sender
@@ -120,8 +137,8 @@ namespace TacMesh.Engine
                 PacketSender packetSender = new PacketSender(packetSerializer, neighborTable, simTransport, systemClock, nodeDatabase);
 
                 // Routing Exchange Handlers
-                ProphetExchangeHandler prophetExchangeHandler = new ProphetExchangeHandler(prophetSerializer, packetBuffer, packetSender, lamportClock, senderCounter, nodeId);
-                EpidemicExchangeHandler epidemicExchangeHandler = new EpidemicExchangeHandler(packetBuffer, packetSender, lamportClock, senderCounter, nodeId);
+                ProphetExchangeHandler prophetExchangeHandler = new ProphetExchangeHandler(prophetSerializer, packetBuffer, packetSender, packetCreator);
+                EpidemicExchangeHandler epidemicExchangeHandler = new EpidemicExchangeHandler(packetBuffer, packetSender, packetCreator);
 
                 // Routing Algorithm
                 IRouting routing;
@@ -140,12 +157,12 @@ namespace TacMesh.Engine
                 NetworkTopology networkTopology = new NetworkTopology(nodeDatabase);
 
                 // Packet Validator, Packet Dispatcher, Packet Processor
-                PacketValidator packetValidator = new PacketValidator(lamportClock, scenarioParams.MaxPacketHops);
+                PacketValidator packetValidator = new PacketValidator(lamportClock, headerSerializer, crypto, scenarioParams.MaxPacketHops);
                 PacketDispatcher packetDispatcher = new PacketDispatcher(routing, packetSender, packetBuffer);
-                PacketProcessor packetProcessor = new PacketProcessor(packetSerializer, linkStateSerializer, topologyFilter, heartbeater, neighborTable, packetValidator, packetDispatcher, packetSender, networkTopology, routing, nodeId);
+                PacketProcessor packetProcessor = new PacketProcessor(packetSerializer, linkStateSerializer, topologyFilter, heartbeater, neighborTable, packetValidator, packetDispatcher, packetSender, networkTopology, routing, crypto, nodeId);
 
                 // Link State Dispatcher
-                LinkStateDispatcher linkStateDispatcher = new LinkStateDispatcher(nodeId, nodeConfigs, packetSender, neighborTable, lamportClock, senderCounter, linkStateSerializer, networkTopology);
+                LinkStateDispatcher linkStateDispatcher = new LinkStateDispatcher(nodeId, nodeConfigs, packetSender, neighborTable, linkStateSerializer, networkTopology, packetCreator);
 
                 // Input Listener
                 IInputListener inputControl = new LauncherControl(nodeId, nodeConfigs, beaconEmitter);

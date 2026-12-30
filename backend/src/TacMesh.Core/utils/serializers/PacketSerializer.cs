@@ -3,7 +3,7 @@ using TacMesh.Core.packet;
 
 namespace TacMesh.Core.utils.serializers
 {
-    public class PacketSerializer: IByteSerializer<DataPacket>
+    public class PacketSerializer : IByteSerializer<DataPacket>
     {
         // header serializer
         private static readonly PacketHeaderSerializer _headerSerializer = new();
@@ -11,7 +11,7 @@ namespace TacMesh.Core.utils.serializers
         /// <summary>
         /// Serializes the provided data packet into a byte array
         /// </summary>
-        /// <param name="dataPacket"></param>
+        /// <param name="dataPacket">The provided DataPacket for serialization</param>
         /// <returns>The serialized bytes of the DataPacket</returns>
         public byte[] Serialize(DataPacket dataPacket)
         {
@@ -21,25 +21,22 @@ namespace TacMesh.Core.utils.serializers
 
             // serialize the payload
             //
-            // Note: TEMPORARILY input the raw bytes. later, when the 
-            // cryptography algorithms will be added, the payload will be encrypted 
-            //
-            byte[] payloadBytes = dataPacket.Payload; // <- encrypt here later
+            byte[] payloadBytes = dataPacket.Payload;
 
-            // digitally sign the packet
+            // serialize the signature
             //
-            // TO DO ...
+            byte[] signature = dataPacket.Signature;
 
             // concatenate the byte arrays into 1 continuous byte array
             // by using the spread operator
             //
-            return [.. headerBytes, .. payloadBytes];
+            return [.. headerBytes, .. payloadBytes, .. signature];
         }
 
         /// <summary>
         /// Deserializes the provided byte array into a data packet
         /// </summary>
-        /// <param name="packetBytes"></param>
+        /// <param name="packetBytes">The provided DataPacket for deserialization</param>
         /// <returns>The deserialized DataPacket</returns>
         public DataPacket Deserialize(byte[] packetBytes)
         {
@@ -50,19 +47,17 @@ namespace TacMesh.Core.utils.serializers
 
             // deserialize the payload
             //
-            // NOTE: when cryptography algorithms are added in the future,
-            // the payload will need to be decrypted
-            //
-            int payloadLength = packetBytes.Length - PacketHeader.HEADER_SIZE;
+            int payloadLength = packetBytes.Length - PacketHeader.HEADER_SIZE - DataPacket.SignatureSize;
             byte[] payloadBytes = packetBytes.AsSpan().Slice(start: PacketHeader.HEADER_SIZE, payloadLength).ToArray();
 
-            // authenticate the signature with the mission package per the proposal
+            // deserialize the signature
             //
-            // TO DO ...
+            int signatureStart = PacketHeader.HEADER_SIZE + payloadLength;
+            byte[] signature = packetBytes.AsSpan().Slice(start: signatureStart, length: DataPacket.SignatureSize).ToArray();
 
             // return the full data packet
             //
-            return new DataPacket(header, payloadBytes);
+            return new DataPacket(header, payloadBytes, signature);
         }
     }
 }

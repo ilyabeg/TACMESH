@@ -1,6 +1,4 @@
-﻿using System.Text;
-using System.Text.Json;
-using TacMesh.Core.assets.clocks;
+﻿using System.Text.Json;
 using TacMesh.Core.assets.node;
 using TacMesh.Core.assets.node.packet;
 using TacMesh.Core.events.dispatchers;
@@ -15,23 +13,20 @@ namespace TacMesh.Core.hardware_mode.communication
     /// at simulation mode
     /// </summary>
     public class UserControl : IInputListener
-    {        
+    {
         // dependencies
         private readonly PacketDispatcher _packetDispatcher;
         private readonly NodeConfigs _nodeConfigs;
         private readonly IBeaconEmitter _beaconEmitter;
-        private readonly LamportClock _lamportClock;
-        private readonly SenderCounter _senderCounter;
-
+        private readonly PacketCreator _packetCreator;
 
         // Constructor 
-        public UserControl(PacketDispatcher packetDispatcher, NodeConfigs nodeConfigs, IBeaconEmitter beaconEmitter, LamportClock lamportClock, SenderCounter senderCounter) 
+        public UserControl(PacketDispatcher packetDispatcher, NodeConfigs nodeConfigs, IBeaconEmitter beaconEmitter, PacketCreator packetCreator)
         {
             _packetDispatcher = packetDispatcher;
             _nodeConfigs = nodeConfigs;
             _beaconEmitter = beaconEmitter;
-            _lamportClock = lamportClock;
-            _senderCounter = senderCounter;
+            _packetCreator = packetCreator;
         }
 
 
@@ -93,13 +88,10 @@ namespace TacMesh.Core.hardware_mode.communication
             }
             catch { return false; }
         }
-        
+
         private DataPacket CreateSourcePacket(UserMessage userMessage)
         {
-            return new DataPacket(
-                new PacketHeader(PacketType.UserMessage, userMessage.Source, userMessage.Destination, Guid.NewGuid(), logicalClock: _lamportClock.GetCurrent(), senderCounter: _senderCounter.GetCurrent()),
-                Encoding.UTF8.GetBytes(userMessage.Message)
-            );
+            return _packetCreator.CreateUserMessage(userMessage.Destination, payload: []);
         }
     }
 }

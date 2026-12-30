@@ -1,5 +1,4 @@
 ﻿using System.Collections.Concurrent;
-using TacMesh.Core.assets.clocks;
 using TacMesh.Core.assets.node.packet;
 using TacMesh.Core.assets.node.packet.buffer;
 using TacMesh.Core.assets.routing.epidemic;
@@ -17,19 +16,15 @@ namespace TacMesh.Core.assets.routing.prophet
         private readonly IByteSerializer<ConcurrentDictionary<string, double>> _serializer;
         private readonly PacketBuffer _packetBuffer;
         private readonly PacketSender _packetSender;
-        private readonly LamportClock _lamportClock;
-        private readonly SenderCounter _senderCounter;
-        private readonly string _sourceNode;
+        private readonly PacketCreator _packetCreator;
 
         // constructor
-        public ProphetExchangeHandler(IByteSerializer<ConcurrentDictionary<string, double>> serializer, PacketBuffer packetBuffer, PacketSender packetSender, LamportClock lamportClock, SenderCounter senderCounter, string sourceNode)
+        public ProphetExchangeHandler(IByteSerializer<ConcurrentDictionary<string, double>> serializer, PacketBuffer packetBuffer, PacketSender packetSender, PacketCreator packetCreator)
         {
             _serializer = serializer;
             _packetBuffer = packetBuffer;
             _packetSender = packetSender;
-            _lamportClock = lamportClock;
-            _senderCounter = senderCounter;
-            _sourceNode = sourceNode;
+            _packetCreator = packetCreator;
         }
 
         // --- Probability Vector exchange methods ---
@@ -65,7 +60,7 @@ namespace TacMesh.Core.assets.routing.prophet
             byte[] payload = [.. filterBytes, .. currentVector];
 
             // build the actual packet
-            DataPacket routingExchange = BuildExchangeVector(neighbor, payload);
+            DataPacket routingExchange = _packetCreator.CreateRoutingExchange(neighbor, payload);
 
             // transmit the packet to the neighbor
             _packetSender.SendPacket(routingExchange);
@@ -90,27 +85,6 @@ namespace TacMesh.Core.assets.routing.prophet
             ConcurrentDictionary<string, double> remoteVector = _serializer.Deserialize(vectorBytes);
 
             return (remoteFilter, remoteVector);
-        }
-
-        /// <summary>
-        /// Builds a probability vector exchange packet to a specific node
-        /// </summary>
-        /// <param name="destination">The node's identifier</param>
-        /// <param name="payload">The serialized probability vector as payload</param>
-        /// <returns>The built vector exchange packet</returns>
-        private DataPacket BuildExchangeVector(string destination, byte[] payload)
-        {
-            // build the header
-            //
-            PacketHeader header = new PacketHeader(
-                msgType: PacketType.RoutingExchange,
-                srcID: _sourceNode,
-                dstID: destination,
-                msgID: Guid.NewGuid(),
-                logicalClock: _lamportClock.GetCurrent(),
-                senderCounter: _senderCounter.GetCurrent()
-            );
-            return new DataPacket(header, payload);
         }
     }
 }
